@@ -1995,15 +1995,18 @@ function genE20(W){
   }
   const F1 = sh + (tb1.lines.length - 1)*10*gr, F2 = 590*k, H = Math.round(2*e + F1 + e + F2);
   let xr = e; // początek prawej części (wewnątrz ramki)
-  if (v==='n26'){ const Lp = m + sw + m, noNum = !num;
-    S.els.push(mk('lsym',{kind:'e20sym', x:e + m, y:e + (noNum ? 102*k : 0), w:sw, h:sh, color:fg, fixed:true}));
-    if (!noNum){ const tw = textBlock(num, d, p.prism, 10).w; S.els.push(mk('text',{text:num, d, x:e + (Lp - tw)/2, y:H - e - 90*k - d, color:fg, tight:true, fixed:true})); }
+  if (v==='n26'){ // lewe pole: symbol + numer jako jedna grupa (położenia z rys. 9.5.53 przy wysokości 1500), przy wyższej tablicy (kilka wierszy nazwy)
+    // grupa przesuwa się o połowę przyrostu – zostaje wyśrodkowana w pionie; pole poszerza się, gdy numer jest szerszy od symbolu
+    const noNum = !num, tw = noNum ? 0 : textBlock(num, d, p.prism, 10).w, Lp = Math.max(m + sw + m, tw + 2*m), dy = (H - Math.round(1500*k))/2;
+    S.els.push(mk('lsym',{kind:'e20sym', x:e + (Lp - sw)/2, y:e + dy + (noNum ? 102*k : 0), w:sw, h:sh, color:fg, fixed:true}));
+    if (!noNum) S.els.push(mk('text',{text:num, d, x:e + (Lp - tw)/2, y:H - dy - e - 90*k - d, color:fg, tight:true, fixed:true}));
     S.els.push(mk('lsym',{kind:'band', vert:true, x:e + Lp, y:e, w:e, h:H - 2*e, rf:Math.max(0, p.r - e), color:p.fr}));
     xr = e + Lp + e; }
   const sym = v==='node', x1 = xr + m + (sym ? sw + m : 0);
   const Lw = Math.ceil(Math.max(x1 + tb1.w + m + e, xr + b2 + 2*m + e)/10)*10;
   if (sym) S.els.push(mk('lsym',{kind:'e20sym', x:e + m, y:e, w:sw, h:sh, color:fg}));
-  S.els.push(mk('text',{text:t1, d, x:v==='exit' ? (Lw - tb1.w)/2 : x1, y:e + 180*k, color:fg, tight:true, align:v==='exit' ? 'center' : 'left'}));
+  const cen = v==='exit' || v==='n26'; // wzór 2026: nazwa wyśrodkowana w prawym polu (rys. 6.3.11.1)
+  S.els.push(mk('text',{text:t1, d, x:v==='exit' ? (Lw - tb1.w)/2 : v==='n26' ? (xr + Lw - e - tb1.w)/2 : x1, y:e + 180*k, color:fg, tight:true, align:cen ? 'center' : 'left'}));
   S.els.push(mk('lsym',{kind:'band', x:xr, y:e + F1, w:Lw - e - xr, h:e, rf:Math.max(0, p.r - e), color:p.fr}));
   S.els.push(mk('text',{text:t2, d:d2, x:xr + (Lw - e - xr - b2)/2, y:e + F1 + e + 154*k, color:fg, tight:true}));
   Object.assign(p, {x:0, y:0, w:Lw, h:H});
