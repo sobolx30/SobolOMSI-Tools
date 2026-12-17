@@ -57,6 +57,22 @@ main{position:relative;overflow:hidden;background:#3a3f44 repeating-conic-gradie
 .exit .lst .plt > .it{margin:0}
 .exit .lst .plt > input{width:100%;box-sizing:border-box}
 #wiz textarea{min-height:40px}
+/* okno wyboru znaku – kafelki z podglądem */
+#tpick{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:5000;display:flex;align-items:center;justify-content:center}
+#tpick .box{background:var(--panel);border:1px solid var(--line);border-radius:8px;width:min(1180px,94vw);height:min(860px,92vh);display:flex;flex-direction:column}
+#tpick .top{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+#tpick .top input{flex:1;font-size:14px;padding:6px 8px}
+#tpick .top b{color:var(--txt);font-size:14px}
+#tpick .body{overflow:auto;padding:6px 12px 14px}
+#tpick h4{margin:12px 0 6px;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+#tpick .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+#tpick .tile{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+#tpick .tile:hover{border-color:var(--acc)}
+#tpick .tile.cur{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}
+#tpick .th{height:110px;display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(#2c3238 0 25%,#262b30 0 50%) 0 0/16px 16px;border-radius:4px}
+#tpick .th img{max-width:100%;max-height:104px}
+#tpick .cd{font-weight:600;color:var(--txt);font-size:13px}
+#tpick .ds{color:var(--mut);font-size:11.5px;line-height:1.3}
 </style>
 </head>
 <body>
@@ -415,7 +431,7 @@ function clearance(el){
   switch(el.type){
     case 'text': { const gr = el.d/6, ac = accentOver(el, 0); return {l:2*gr,t:Math.max(2*gr, ac + gr),r:2*gr,b:(el.tight?2:4)*gr, why:'poziomo ≥ 2 gr, od góry ≥ i = 2 gr (a znak diakrytyczny nad wielką literą ≥ 1 gr od ramki), linia pisma od dołu ≥ 4 gr (pas pisma)'}; }
     case 'shield': { const gr = el.refD/6||baseGr(); return {l:2*gr,t:2*gr,r:2*gr,b:2*gr, why:'≥ 2 gr'}; }
-    case 'lsym': return {l:0,t:0,r:0,b:0, why:''};
+    case 'lsym': return el.cl ? {l:el.cl,t:el.cl,r:el.cl,b:el.cl, why:'znak przy nazwach – odstęp wg zdjęć tablic'} : {l:0,t:0,r:0,b:0, why:''};
     case 'panel': { if (el.local){ const g1 = el.d/6; return {l:2*g1,t:2*g1,r:2*g1,b:2*g1, why:'tabliczka informacji lokalnej ≥ 2 gr od ramki'}; }
       if (!el.field) return {l:0,t:0,r:0,b:0}; const g1 = baseGr(); return {l:g1,t:g1,r:el.attachR ? 0 : g1,b:g1, why:'pole kierunku ≥ 1 gr od ramki'}; }
     default: return {l:g2,t:g2,r:g2,b:g2, why:'≥ 2 gr (grot / początek linii od ramki)'};
@@ -558,10 +574,8 @@ function drawEl(ctx, el, PR){
         ctx.beginPath(); ctx.moveTo(xF, g.y0); ctx.lineTo(g.x0 + r, g.y0); ctx.arcTo(g.x0, g.y0, g.x0, g.y0 + r, r); ctx.lineTo(g.x0, g.y1 - r); ctx.arcTo(g.x0, g.y1, g.x0 + r, g.y1, r); ctx.lineTo(xF, g.y1); ctx.closePath(); ctx.fill();
         ctx.beginPath(); ctx.moveTo(xF - Rb, g.y0); ctx.arc(xF - Rb, g.y0 - Rb, Rb, A90, 0, true); ctx.lineTo(xF, g.y0); ctx.closePath(); ctx.fill();
         ctx.beginPath(); ctx.moveTo(xF - Rb, g.y1); ctx.arc(xF - Rb, g.y1 + Rb, Rb, -A90, 0, false); ctx.lineTo(xF, g.y1); ctx.closePath(); ctx.fill();
-        ctx.save(); ctx.beginPath(); ctx.rect(g.x0, g.y0 - Rb - e, xF - g.x0, h + 2*Rb + 2*e); ctx.clip();
-        ctx.fillStyle = el.bg; ctx.beginPath(); ctx.moveTo(g.x0 + e + ri, yt); ctx.lineTo(xF - Rb, yt);
-        ctx.arc(xF - Rb, g.y0 - Rb, Rb + e, A90, 0, true); ctx.lineTo(xF + e + 1, g.y1 + Rb); ctx.arc(xF - Rb, g.y1 + Rb, Rb + e, 0, -A90, true);
-        ctx.lineTo(g.x0 + e + ri, yb); ctx.arcTo(g.x0 + e, yb, g.x0 + e, yb - ri, ri); ctx.lineTo(g.x0 + e, yt + ri); ctx.arcTo(g.x0 + e, yt, g.x0 + e + ri, yt, ri); ctx.closePath(); ctx.fill(); ctx.restore();
+        // pole: do ramki tablicy, narożniki przy ramce wyoblone promieniem Rb – wyoblenia linii ramki pola z obu stron (jak pole odległości), symetrycznie
+        ctx.fillStyle = el.bg; ctx.beginPath(); ctx.roundRect(g.x0 + e, yt, xF - g.x0 - e, yb - yt, [ri, Math.min(Rb, (yb - yt)/2), Math.min(Rb, (yb - yt)/2), ri]); ctx.fill();
       } else if (el.glue && el.dock==='br'){ // pole odległości przyklejone w prawy dolny róg (jak na E-2d): linie górna i lewa wchodzą w ramkę tablicy wyobleniem Rf
         // z obu stron linii, prawa i dolna ramka pola = ramka tablicy (narożnik prawy dolny jak narożnik ramki tablicy)
         const X0 = g.x0, Y0 = g.y0, X1 = g.x1, Y1 = g.y1, rc = Math.max(0, p.r - p.c), Rf = Math.max(r, 2*e), A90 = Math.PI/2;
@@ -828,7 +842,7 @@ function elName(el){
     case 'image': return 'Obraz';
     case 'rule': return el.slash ? 'Pas ukośny (E-18a)' : el.band ? 'Pas koloru wiersza' : 'Linia rozdzielająca';
     case 'oval': return `Wyróżnik ${el.code}`;
-    case 'lsym': return ({arrow:'Strzałka', sep:'Linia rozdzielająca pasy', end:'Koniec pasa (symbol D-4)', veh:'Symbol pojazdu', waves:'Fale (F-4)', f8:'Schemat objazdu (F-8)', e1a:'Strzała E-1a', r4:'Znak R-4', rarr:'Strzałka', r4e:'Schemat skrzyżowania R-4e', arr2d:'Strzałka E-2d', speed:'Znak B-33 (ograniczenie prędkości)', e20sym:'Symbol węzła (E-20)', band:'Pas między polami'})[el.kind] || 'Symbol';
+    case 'lsym': return ({arrow:'Strzałka', sep:'Linia rozdzielająca pasy', end:'Koniec pasa (symbol D-4)', veh:'Symbol pojazdu', waves:'Fale (F-4)', f8:'Schemat objazdu (F-8)', e1a:'Strzała E-1a', simarr:'Strzałka SIM (kwadrat)', r4:'Znak R-4', rarr:'Strzałka', r4e:'Schemat skrzyżowania R-4e', arr2d:'Strzałka E-2d', speed:'Znak B-33 (ograniczenie prędkości)', e20sym:'Symbol węzła (E-20)', band:'Pas między polami'})[el.kind] || 'Symbol';
     case 'picto': return `Symbol: ${(PICTO[el.kind]||{}).n||el.kind}`;
   }
 }
@@ -916,6 +930,28 @@ let issues = [];
 let guides = [];
 function resize(){ if (!S) return; const r = cv.getBoundingClientRect(); cv.width = r.width*devicePixelRatio; cv.height = r.height*devicePixelRatio; draw(); }
 function toWorld(sx, sy){ return [(sx - view.ox)/view.s, (sy - view.oy)/view.s]; }
+/* podgląd pozostałych członów znaku wieloczłonowego (E-2b, E-2d, E-2f – osobna tablica na kierunek) obok edytowanego;
+   tylko do podglądu (eksport – bieżący człon), kliknięcie w człon przełącza edycję na niego */
+let SIBS = {key:'', list:[]};
+function siblingParts(){
+  const W = S && S.wiz; if (!W) return [];
+  const T = WTYPES[W.type]; if (!T || T.fam!=='E2o' || (W.exits||[]).length < 2) return [];
+  const cur = Math.max(0, Math.min(+W.part||0, W.exits.length-1)), key = JSON.stringify({...W, part:0});
+  if (SIBS.key===key && SIBS.cur===cur) return SIBS.list;
+  const keep = {S, WZ, nextId, selId, SH_ALIGN, INK_BLUE}, list = [];
+  try { W.exits.forEach((e,j)=>{ if (j===cur){ list.push({j, cur:true}); return; }
+      WZ = JSON.parse(JSON.stringify(W)); WZ.part = j; genFromWiz(); invalidate(); list.push({j, S, PR:plateRect()}); }); }
+  catch(err){ console.warn('człony', err); }
+  finally { S = keep.S; WZ = keep.WZ; nextId = keep.nextId; selId = keep.selId; SH_ALIGN = keep.SH_ALIGN; INK_BLUE = keep.INK_BLUE; invalidate(); }
+  SIBS = {key, cur, list}; return list;
+}
+function sibLayout(PR){ // człony w kolejności kierunków, wyrównane do góry, odstęp 300 mm
+  const L = siblingParts(); if (!L.length) return [];
+  const gap = Math.max(300, 60/view.s), ci = L.findIndex(q=>q.cur), out = []; // odstęp ≥ 60 px ekranu (miejsce na wymiar tablicy)
+  let x = PR.x; for (let k=ci-1; k>=0; k--){ const q = L[k]; x -= gap + q.PR.w; out.push({...q, dx:x - q.PR.x, dy:PR.y - q.PR.y, box:{x, y:PR.y, w:q.PR.w, h:q.PR.h}}); }
+  x = PR.x + PR.w; for (let k=ci+1; k<L.length; k++){ const q = L[k]; x += gap; out.push({...q, dx:x - q.PR.x, dy:PR.y - q.PR.y, box:{x, y:PR.y, w:q.PR.w, h:q.PR.h}}); x += q.PR.w; }
+  return out;
+}
 function draw(){
   invalidate();
   const dpr = devicePixelRatio;
@@ -925,6 +961,13 @@ function draw(){
   drawPlate(ctx, PR);
   for (const el of S.els) drawEl(ctx, el, PR);
   const px = 1/view.s; // 1 px ekranu w mm
+  const sibs = sibLayout(PR);
+  if (sibs.length){ const keepS = S;
+    for (const q of sibs){ S = q.S; _PR = q.PR; ctx.save(); ctx.translate(q.dx, q.dy); drawPlate(ctx, q.PR); for (const el of S.els) drawEl(ctx, el, q.PR); ctx.restore(); }
+    S = keepS; invalidate();
+    ctx.fillStyle = '#9fb3c4'; ctx.font = `${12*px}px system-ui`; ctx.textAlign = 'center';
+    for (const q of sibs) ctx.fillText(`człon ${q.j+1}`, q.box.x + q.box.w/2, q.box.y + q.box.h + 18*px);
+    ctx.fillStyle = '#4ea1ff'; ctx.fillText(`człon ${(+S.wiz.part||0)+1} (edytowany)`, PR.x + PR.w/2, PR.y + PR.h + 18*px); ctx.textAlign = 'left'; }
   // siatka gr
   if (document.getElementById('vGrid').checked && p.shape!=='none'){
     const IR = innerRect(PR), gr = baseGr(); ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = px; ctx.beginPath();
@@ -967,7 +1010,9 @@ function draw(){
 }
 function resizeHandle(el){ const g = geom(el); if (el.type==='ring') return [el.x+el.R, el.y]; return [g.x1, g.y1]; }
 function fitView(){
-  const PR = plateRect(), r = cv.getBoundingClientRect(); if (!r.width) return;
+  let PR = plateRect(); const r = cv.getBoundingClientRect(); if (!r.width) return;
+  const sb = sibLayout(PR); if (sb.length){ const xs = [PR.x, PR.x+PR.w, ...sb.flatMap(q=>[q.box.x, q.box.x+q.box.w])], ys = [PR.y, PR.y+PR.h, ...sb.flatMap(q=>[q.box.y, q.box.y+q.box.h])];
+    PR = {x:Math.min(...xs), y:Math.min(...ys), w:Math.max(...xs)-Math.min(...xs), h:Math.max(...ys)-Math.min(...ys) + 40}; }
   const m = 50; view.s = Math.min((r.width-2*m)/PR.w, (r.height-2*m)/PR.h);
   view.ox = (r.width - PR.w*view.s)/2 - PR.x*view.s; view.oy = (r.height - PR.h*view.s)/2 - PR.y*view.s;
   draw();
@@ -999,6 +1044,9 @@ cv.addEventListener('mousedown', ev=>{
   const r = cv.getBoundingClientRect(), sx = ev.clientX-r.left, sy = ev.clientY-r.top; const [wx,wy] = toWorld(sx,sy);
   if (ev.button===1 || (ev.button===0 && spaceDown)){ drag = {mode:'pan', sx, sy, ox:view.ox, oy:view.oy}; ev.preventDefault(); return; }
   if (ev.button!==0) return;
+  { const PR0 = plateRect(), inCur = wx>=PR0.x && wx<=PR0.x+PR0.w && wy>=PR0.y && wy<=PR0.y+PR0.h;
+    const hit = !inCur && sibLayout(PR0).find(q=>wx>=q.box.x && wx<=q.box.x+q.box.w && wy>=q.box.y && wy<=q.box.y+q.box.h);
+    if (hit){ const ps = document.querySelector('select[data-w="part"]'); if (ps){ ps.value = String(hit.j); ps.dispatchEvent(new Event('change', {bubbles:true})); } return; } }
   const se = selEl(), tol = 8/view.s;
   if (se && se.type==='route'){
     const pts = routePts(se);
@@ -1239,6 +1287,8 @@ const WTYPES = {
   R4c: {n:'R-4c – drogowskaz szlaku rowerowego (wiersze)',        fam:'R', group:'M', d:42, bg:'white'},
   R4d: {n:'R-4d – drogowskaz szlaku rowerowego (strzała)',        fam:'R', group:'M', d:42, bg:'white'},
   R4e: {n:'R-4e – tablica przeddrogowskazowa szlaku rowerowego',  fam:'R', group:'M', d:72, bg:'white'},
+  SIMP:{n:'SIM Poznań – drogowskaz miejski (sekcje, kwadrat ze strzałką)', fam:'E2', group:'S', d:132, bg:'white', sim:true},
+  SIMPC:{n:'SIM Poznań – wersja czarna (czarne pismo i ramka, strzałka bez kwadratu)', fam:'E2', group:'S', d:132, bg:'white', sim:true, simBlack:true},
 };
 const EXFAM = ['E1','E2','E2o','EA'];
 const BGC = {green:COL.green, blue:COL.blue, white:COL.white};
@@ -1283,7 +1333,10 @@ function exRoads(ex){
     if (/^[\/|]$/.test(n)){ r0++; continue; } // starszy zapis „… / …”
     const line = lnNorm(r.line), row = r.row!=null && r.row!=='' ? +r.row : null;
     if (!r.kind || r.kind==='auto'){ const q0 = parseRoads(n); out.push(...q0.map(q=>({...q, line: line || q.line || 0, row: row ?? r0 + q.row}))); if (row==null) r0 += q0.length ? q0[q0.length-1].row : 0; }
-    else out.push({kind:r.kind, num:n.replace(/^[ASE]\s*/i,''), line, row: row ?? r0}); }
+    else { // rodzaj wybrany ręcznie: dotyczy numeru drogi; dopisane numery E (np. „S7 E77”) dają osobny znak E-16, jak w trybie auto
+      const tk = n.split(/[\s,;+]+/).filter(Boolean), main = tk.filter(t=>!/^E\d+$/i.test(t) || r.kind==='E16'), eN = tk.filter(t=>/^E\d+$/i.test(t) && r.kind!=='E16');
+      for (const t of main.length ? main : []) out.push({kind:r.kind, num:t.replace(/^[ASE]\s*/i,''), line, row: row ?? r0});
+      for (const t of eN) out.push({kind:'E16', num:t.slice(1), line, row: row ?? r0}); } }
   return out;
 }
 // tabliczka informacji lokalnej: {text, picto}; tekst „#kod nazwa” (starsze projekty) → piktogram z listy
@@ -1309,7 +1362,61 @@ function normWiz(W){
     if (ex.split) ex.sets.push({rl:parseRoads(ex.roads2).map(q=>({kind:q.kind, num:q.num, line:q.line||0})), names:ex.names2||'', local:loc(ex.local2), numAlign:ex.numAlign2||''});
     for (const k of ['rl','roads','names','local','numAlign','split','roads2','names2','local2','numAlign2']) delete ex[k];
   }
+  sizeNorm(W);
   return W;
+}
+/* ---------- wielkość znaku wg miejsca ustawienia (pkt 1.2.1 – grupy wielkości znaków, tab. 1.9 – grupy wielkości liter) ---------- */
+const SITS = [
+  ['A',   'autostrada – jezdnia główna', 'W'],
+  ['S',   'droga ekspresowa – jezdnia główna', 'D'],
+  ['D2',  'droga dwujezdniowa poza obszarem zabudowanym', 'D'],
+  ['D2z', 'droga dwujezdniowa w obszarze zabudowanym, powyżej 60 km/h', 'D'],
+  ['D2m', 'droga dwujezdniowa w obszarze zabudowanym, do 60 km/h', 'S'],
+  ['L',   'łącznica / jezdnia inna niż główna autostrady lub drogi ekspresowej', 'S'],
+  ['KW',  'droga krajowa lub wojewódzka jednojezdniowa', 'S'],
+  ['P',   'droga powiatowa', 'S'],   // drogowskazy tablicowe E-2 na drogach powiatowych – małe (pkt 1.2.1 d)
+  ['G',   'droga gminna', 'M'],
+];
+// dopuszczalne wysokości pisma nazw [mm] w grupach W / D / S / M (tab. 1.9; E-1 tab. 9.5.1, E-2 tab. 9.5.4, E-14 na A / S – 420 wg rys. 9.5.45 w brzmieniu Dz.U. 2026 poz. 132,
+// E-3 – także pismo przy dwóch nazwach i na drogach krajowych na skrzyżowaniach z wojewódzkimi, E-21 – 162 z rys. 9.5.50 lub wartość z tab. 9.5.7)
+const E2D_ = {W:[420,348,282], D:[282,210], S:[210,162], M:[132,102]};
+const SIZE_T = {
+  E1:  {W:[420,348,282], D:[282,210,162,132], S:[210,162,132]},
+  E1a: {W:[420,348,282]},
+  E1b: {D:[282,210,162,132], S:[210,162,132], noA:true},
+  E2a: E2D_, E2b: E2D_,
+  E2e: {...E2D_, noA:true}, E2f: {...E2D_, noA:true},
+  E2c: {W:[420,348,282]}, E2d: {W:[420,348,282]}, E2dO: {W:[420,348,282]},
+  E3:  {W:[420,348], D:[348,282,210,162,132], S:[282,210,162,132]},
+  E5:  {W:[282], D:[210], S:[132], M:[132]}, E19a: {W:[282], D:[210], S:[132], M:[132]},
+  E13: {D:[162], S:[162], M:[132]},
+  E14: {W:[420,348,282], D:[210,162], S:[162,132]},
+  E21: {W:[162,282], D:[162,210], S:[162,132], M:[162,132]},
+  E20a:{any:[420,348,282,210,162]}, // pismo jak największe na znaku, nad którym stoi E-20a (tab. 9.5.7a)
+};
+// znaki o wymiarach stałych (pismo z rysunku konstrukcyjnego)
+const SIZE_FIX = {E17a:162, E17aP:162, E18a:162, E18aP:162, E20:420, E20X:420, E20N:420, E20O:420,
+  E7:102, E8:102, E9:102, E10:102, E11:102, E12:102, E12a:102}; // E-7 … E-12a: jedna wysokość 250 mm (str. 461)
+const fixLab = W => /^E(7|8|9|10|11|12a?)$/.test(W.type) ? 'wysokość strzały 250 mm' : `pismo ${SIZE_FIX[W.type]}`;
+const sitGroup = (W, sk) => { const q = SITS.find(x=>x[0]===sk); if (!q) return null; return sk==='P' && /^E2[abef]$/.test(W.type) ? 'M' : q[2]; };
+const sitList = W => { const t = SIZE_T[W.type]; if (!t || t.any) return [];
+  return SITS.filter(([k])=>!(t.noA && k==='A')).filter(([k])=>(t[sitGroup(W, k)]||[]).length); };
+const dList = W => { const t = SIZE_T[W.type]; if (!t) return []; if (t.any) return t.any; return t[sitGroup(W, W.sit)] || []; };
+function sizeNorm(W){
+  const t = SIZE_T[W.type], fx = SIZE_FIX[W.type];
+  if (W.sit==='custom') return;
+  const fresh = W.sit==='new' || W.sit==='fix' || W.sit==='any' || SITS.some(q=>q[0]===W.sit); // nowy znak albo wybór z listy; inaczej starszy projekt – bez zmian wymiarów
+  if (fx){ if (!fresh && +W.d!==fx){ W.sit = 'custom'; return; } W.sit = 'fix'; W.d = fx; return; }
+  if (!t){ if (W.sit==='new') delete W.sit; return; }
+  if (t.any){ if (!fresh && !t.any.includes(+W.d)){ W.sit = 'custom'; return; } W.sit = 'any'; if (!t.any.includes(+W.d)) W.d = t.any[0]; return; }
+  const L = sitList(W);
+  if (!L.some(q=>q[0]===W.sit)){ // dopasowanie do dotychczasowej grupy i pisma (starsze projekty, wzory domyślne)
+    const pref = ['A','KW','D2','S','D2z','D2m','L','P','G'], ok = k => L.some(q=>q[0]===k);
+    W.sit = pref.find(k=>ok(k) && sitGroup(W, k)===W.group && (SIZE_T[W.type][W.group]||[]).includes(+W.d))
+         || (fresh ? pref.find(k=>ok(k) && sitGroup(W, k)===W.group) || pref.find(ok) : null)
+         || 'custom'; // grupa / pismo spoza tabeli w starszym projekcie – zostają bez zmian, ustawienie ręczne
+    if (W.sit==='custom') return; }
+  W.group = sitGroup(W, W.sit); const D = dList(W); if (!D.includes(+W.d)) W.d = D[0];
 }
 // „Kostrzyn nad Odrą [Centrum] {PL D}” → nazwa, białe tabliczki informacji lokalnej, wyróżniki państw
 function parseNameLine(s){
@@ -1322,7 +1429,9 @@ function parseNameLine(s){
 // kolor pola kierunku: kierunek do autostrady – niebieskie; na tablicy autostradowej kierunek na drogę zwykłą – zielone
 function fieldColor(ex, motorway){
   const r = exRoads(ex);
-  if (r.some(q=>q.kind==='E15c' || q.kind==='E15cP' || q.kind==='E15cN') || (motorway && r.some(q=>q.kind==='E15d' || q.kind==='E15dN'))) return COL.blue;
+  // Dz.U. 2026 poz. 132 (pkt 6.3.1, 6.3.2, 6.3.6.1): na tablicy autostradowej części z kierunkami do dróg innych niż autostrada – także do drogi ekspresowej – mają tło zielone;
+  // na pozostałych tablicach kierunki na dojeździe do autostrady – tło niebieskie
+  if (r.some(q=>q.kind==='E15c' || q.kind==='E15cP' || q.kind==='E15cN')) return COL.blue;
   return motorway ? COL.green : null;
 }
 // zestawy kierunku jeden pod drugim; wspólne kolumny numerów i nazw; położenie strzałki / ramienia:
@@ -1593,7 +1702,11 @@ function genE1(W){
     else if (free && sec(th)===90){ x = th>0 ? T[0] + 2*gr : T[0] - 2*gr - Gi.w; y = T[1] - Gi.axisY; } // z boku grotu, oś liter w osi grotu
     else if (sec(th)===0){ x = T[0] - Gi.w/2; y = T[1] - 4*gi - Gi.h;             // odcinek pomiarowy w osi linii (pkt 1b)
       // opcja: w osi strzałki tylko nazwy albo tylko numery dróg (zamiast środka całego zestawu)
-      const ta = X[i].topAlign, sel = ta==='name' ? Gi.els.filter(e=>e.type==='text' && !e.inPl) : ta==='road' ? Gi.els.filter(e=>e.type==='shield') : [];
+      const ta = X[i].topAlign, kR = /^road(\d)$/.exec(ta||'');
+      // roadN – N-ty numer od lewej w każdym rzędzie numerów (np. przy „S7 E77” 1 = S7, 2 = E77)
+      const nth = k => { const rows = new Map(); for (const e of Gi.els) if (e.type==='shield'){ const ky = Math.round(e.y/10); if (!rows.has(ky)) rows.set(ky, []); rows.get(ky).push(e); }
+        return [...rows.values()].map(r=>r.sort((p1,p2)=>p1.x - p2.x)[k-1]).filter(Boolean); };
+      const sel = ta==='name' ? Gi.els.filter(e=>e.type==='text' && !e.inPl) : ta==='road' ? Gi.els.filter(e=>e.type==='shield') : kR ? nth(+kR[1]) : [];
       if (sel.length){ let a0 = 1e9, a1 = -1e9; for (const e of sel){ const g = geom(e); a0 = Math.min(a0, g.x0); a1 = Math.max(a1, g.x1); } x = T[0] - ((a0 + a1)/2 - Gi.x); } }
     else if (at===45 || at===135){ // rys. 9.5.10, 9.5.14: zestaw 2i nad (pod) grotem, oś ramienia w 0,2 ÷ 0,5 długości zestawu
       x = th>0 ? T[0] - F[i]*Gi.w : T[0] - (1-F[i])*Gi.w;
@@ -1712,7 +1825,8 @@ function xsignEls(SN){ const out = [];
   SN = SN.flatMap(q=> q && q.sub && q.cx!=null ? q.sub.map(s=>({...s, ps:q.ps, plain:q.plain, cx:q.cx + s.dx, cy:q.cy + s.dy})) : [q]);
   for (const q of SN){ if (!q || q.cx==null) continue;
     out.push(mk('lsym',{kind:'xsign', key:q.key, txt:q.txt, x:q.cx - q.w/2, y:q.cy - q.h/2, w:q.w, h:q.h, fixed:true, under:true}));
-    if (q.pl){ const P = tplateLayout(q.pl, q.ps||1); out.push(mk('lsym',{kind:'tplate', txt:q.pl, ps:q.ps||1, plain:!!q.plain, x:q.cx - P.w/2, y:q.cy + q.h/2 + 35, w:P.w, h:P.h, fixed:true, under:true})); } }
+    if (q.pl){ const P = tplateLayout(q.pl, q.ps||1), side = q.plPos==='R' ? 1 : q.plPos==='L' ? -1 : 0; // tabliczka pod znakiem albo obok (z prawej / lewej, wyśrodkowana na znaku)
+      out.push(mk('lsym',{kind:'tplate', txt:q.pl, ps:q.ps||1, plain:!!q.plain, x: side ? q.cx + side*(q.w/2 + 35 + P.w/2) - P.w/2 : q.cx - P.w/2, y: side ? q.cy - P.h/2 : q.cy + q.h/2 + 35, w:P.w, h:P.h, fixed:true, under:true})); } }
   return out; }
 
 /* ---------- E-1a (rys. 6.3.1.8, 6.3.1.9, szczegóły rys. 9.5.16) ----------
@@ -1723,8 +1837,8 @@ function xsignEls(SN){ const out = [];
    pole kierunku zjazdu 2 gr₂ od grotu, oś grotu w osi między wierszami; znak (np. B-33 Ø400) na odcinku prostym zjazdu */
 // zjazd długi (rys. 9.5.16 – miejsce na znak na zjeździe) i krótki (bez znaku – jak na tablicach w terenie: grot ok. 650 w bok)
 const E1A = {ax:75, bw:100, R:1000, phi:50*Math.PI/180, tx:1200, ty:700, notch:170}, E1A_S = {phi:45*Math.PI/180, tx:650};
-function e1aExit(dy, short){ // geometria zjazdu (początek układu – czubek strzały głównej)
-  const {ax, R, phi, tx, ty, notch} = short ? {...E1A, ...E1A_S} : E1A, u = [Math.sin(phi), -Math.cos(phi)];
+function e1aExit(dy, short, f=1){ // geometria zjazdu (początek układu – czubek strzały głównej); f – grubość strzał (przekrój) względem rys. 9.5.16
+  const {R, phi, tx, ty} = short ? {...E1A, ...E1A_S} : E1A, ax = E1A.ax*f, notch = E1A.notch*f, u = [Math.sin(phi), -Math.cos(phi)];
   const sn = (tx - (ax + R - R*Math.cos(phi)))/Math.sin(phi); // odcinek prosty + część w grocie
   const tip = [tx, ty + dy], yc = tip[1] + R*Math.sin(phi) + sn*Math.cos(phi);
   const E = [ax + R - R*Math.cos(phi), yc - R*Math.sin(phi)];
@@ -1737,35 +1851,52 @@ function genE1a(W){
   const X = W.exits || []; if (!X.length) return;
   const mi = Math.max(0, X.findIndex(e=>e.main)), xs = X.map((e,i)=>i).filter(i=>i!==mi).slice(0, 4);
   const G0 = stackSets(X[mi], d, mot, {noField:true});
+  // skala strzał: wymiary rys. 9.5.16 przy piśmie 420 (największe pismo E-1a), przy mniejszym piśmie – proporcjonalnie; f – grubość strzał (opcja)
+  const ks = d/420, f = (+W.arrF || 100)/100, mT = i => Math.max(0, +X[i].mT || 0), mB = i => Math.max(0, +X[i].mB || 0);
   const x0 = k0 + 2*gr;
-  let y = k0 + 2*gr;
-  if (G0){ moveGroup(G0, x0, y); y += G0.h; }
-  const ax = x0 + 300, tipY = Math.round(y + 4*gr);
+  let y = k0 + 2*gr + mT(mi);
+  const hw = 300*f*ks; // połowa szerokości grotu strzały głównej
+  let ax = x0 + hw, tipY;
+  if (G0){ moveGroup(G0, x0, y);
+    // strzała na wprost w osi pierwszego numeru drogi (np. A2), grot 4 gr pod numerami; nazwy obok numerów nie przesuwają grotu,
+    // chyba że leżą nad grotem (wg tablic w terenie)
+    const sh0 = G0.els.filter(e=>e.type==='shield');
+    if (sh0.length){ const yr = Math.min(...sh0.map(e=>e.y)), s1 = sh0.filter(e=>e.y < yr + 1).sort((a2,b2)=>a2.x - b2.x)[0];
+      ax = s1.x + shieldLayout(s1).w/2;
+      if (ax - hw < x0){ moveGroup(G0, G0.x + (x0 - (ax - hw)), G0.y); ax = x0 + hw; } }
+    const over = G0.els.filter(e=>{ const q = geom(e); return q.x1 > ax - hw - 2*gr && q.x0 < ax + hw + 2*gr; });
+    tipY = Math.round(Math.max(...(sh0.length ? over : G0.els).map(e=>geom(e).y1), y) + 4*gr + mB(mi));
+    y += G0.h; }
+  else tipY = Math.round(y + 4*gr + mB(mi));
   let Wd = G0 ? G0.x + G0.w + 2*gr + k0 : 0;
   // kolejne zjazdy: pole kierunku wyśrodkowane na czubku grotu, ≥ 4 gr pod polem poprzedniego zjazdu
-  const EX = []; let dy = 0, prevBot = -1e9;
+  const EX = []; let dy = 0, prevBot = G0 ? G0.y + G0.h + mB(mi) : -1e9; // pierwszy zjazd ≥ 4 gr pod kierunkiem na wprost
   // krótki zjazd, gdy na żadnym zjeździe nie ma znaku (długi zjazd przechodziłby pod polami krótszych)
   const shAll = xs.every(i=>!(X[i].sign && XSIGN[X[i].sign])) && !String(W.speed||'').trim();
   for (const i of xs){
     const Gi = stackSets(X[i], d2, mot), sh = shAll;
-    let t = e1aExit(dy, sh);
-    if (Gi){ const need = prevBot + 4*gr - (tipY + t.tip[1] - Gi.h/2); if (need > 0){ dy += need; t = e1aExit(dy, sh); }
-      moveGroup(Gi, ax + t.tip[0] + 2*gr2, tipY + t.tip[1] - Gi.h/2); prevBot = Gi.y + Gi.h; Wd = Math.max(Wd, Gi.x + Gi.w + 6*gr + k0); } // treść ≥ d od prawej krawędzi pola
+    let t = e1aExit(dy, sh, f);
+    // grot zjazdu w osi pierwszego rzędu numerów dróg (np. A1) – wg tablic w terenie; bez numerów – w osi zestawu
+    const shs = Gi ? Gi.els.filter(e=>e.type==='shield') : [], y1 = shs.length ? Math.min(...shs.map(e=>e.y)) : 0;
+    const off = !Gi ? 0 : shs.length ? Math.max(...shs.filter(e=>e.y < y1 + 1).map(e=>shieldLayout(e).h))/2 + y1 - Gi.y : Gi.h/2;
+    if (Gi){ const need = prevBot + 4*gr + mT(i) - (tipY + t.tip[1]*ks - off); if (need > 0){ dy += need/ks; t = e1aExit(dy, sh, f); }
+      moveGroup(Gi, ax + t.tip[0]*ks + 2*gr2, tipY + t.tip[1]*ks - off); prevBot = Gi.y + Gi.h + mB(i); Wd = Math.max(Wd, Gi.x + Gi.w + 6*gr + k0); } // treść ≥ d od prawej krawędzi pola
+    else if (mT(i) || mB(i)){ dy += (mT(i) + mB(i))/ks; t = e1aExit(dy, sh, f); }
     EX.push({i, G:Gi, t, dy, sh});
     dy += 0;
   }
   const km = String(W.km||'').trim();
   const dk = lgDown(d); // odległość pismem o stopień mniejszym (jak na tablicach w terenie)
-  let Hmin = tipY + (EX.length ? EX[EX.length-1].t.yc + 240 : 2350) + k0;
-  if (EX.length && EX[EX.length-1].G){ const Gl = EX[EX.length-1].G; Hmin = Math.max(Hmin, Gl.y + Gl.h + (km ? 2*gr + dk + 4*dk/6 + 2*p.e : 2*gr) + k0); }
+  let Hmin = tipY + (EX.length ? EX[EX.length-1].t.yc + 240 : 2350)*ks + k0;
+  if (EX.length && EX[EX.length-1].G){ const Gl = EX[EX.length-1].G; Hmin = Math.max(Hmin, Gl.y + Gl.h + mB(EX[EX.length-1].i) + (km ? 2*gr + dk + 4*dk/6 + 2*p.e : 2*gr) + k0); }
   const Wp = Math.ceil(Wd/10)*10, Hp = Math.ceil(Hmin/10)*10;
   Object.assign(p, {x:0, y:0, w:Wp, h:Hp});
   for (const q of EX) if (q.G) for (const b of q.G.els.filter(e=>e.field)){ b.w = Math.round(Wp - k0 - b.x); b.attachR = true; }
-  S.els.push(mk('lsym',{kind:'e1a', x:ax - 300, y:tipY, w:Math.max(...EX.map(q=>q.t.tip[0]), 300) + 300, h:Hp - k0 - tipY, dys:EX.map(q=>q.dy), shs:EX.map(q=>q.sh), color:fg}));
+  S.els.push(mk('lsym',{kind:'e1a', x:ax - 300*f*ks, y:tipY, w:(Math.max(...EX.map(q=>q.t.tip[0]), 300*f) + 300*f)*ks, h:Hp - k0 - tipY, dys:EX.map(q=>q.dy), shs:EX.map(q=>q.sh), ks, f, color:fg}));
   // znaki na zjazdach (pole „Znak na ramieniu”; dla zgodności – „Ograniczenie na zjeździe” = B-33 na pierwszym zjeździe)
   const SN = EX.map((q,j)=>{ const e = X[q.i]; let key = e.sign, txt = e.signTxt;
     if (!key && j===0 && String(W.speed||'').trim()){ key = 'b33'; txt = String(W.speed).trim(); }
-    if (!key || !XSIGN[key]) return null; const sz = xsSize(key), c = V.add(q.t.E, V.mul(q.t.u, 160));
+    if (!key || !XSIGN[key]) return null; const sz = xsSize(key), c = V.mul(V.add(q.t.E, V.mul(q.t.u, 160)), ks);
     return {key, txt, pl:String(e.signPl||'').trim(), ...sz, cx:ax + c[0], cy:tipY + c[1]}; });
   S.els.push(...xsignEls(SN));
   if (G0) S.els.push(...G0.els);
@@ -1775,6 +1906,48 @@ function genE1a(W){
 
 /* ---------- E-2a / E-2c / E-2e: wiersze kierunków ze strzałkami ---------- */
 const dirOrder = [0,-45,-90,-135,135,90,45]; // od kierunku na wprost, przeciwnie do ruchu wskazówek zegara
+/* ---------- SIM Poznań – drogowskaz Systemu Informacji Miejskiej (wg zdjęć tablic w Poznaniu, nie z rozporządzenia) ----------
+   tło białe, pismo i ramka niebieskie; każdy kierunek = sekcja oddzielona linią grubości ramki; strzałka czarna w żółtym kwadracie,
+   z lewej (w lewo / na wprost) albo z prawej (w prawo), wyśrodkowana na wysokości wierszy sekcji; kolejność sekcji jak w kreatorze.
+   Proporcje (w d – wysokość wielkich liter) zmierzone na zdjęciach: ramka i linia 0,14 d, kwadrat 1,55 d, kwadrat 0,33 d od ramki
+   i 0,5 d od nazw, odstęp wierszy 10 gr, nad wielkimi literami 0,42 d (pod linią 0,33 d), pod linią pisma 0,67 d (w ostatniej sekcji 0,75 d) */
+const SIM_Y = '#f3b12c';
+function genSIM(W){
+  const p = P(), d = W.d, gr = d/6;
+  const blk = !!WTYPES[W.type].simBlack; // wersja czarna: pismo, ramka, linie i strzałki czarne, bez żółtego kwadratu
+  // wersja niebieska: barwa pisma wybierana przy kierunku (niebieska / czarna – wg zdjęć); ramka czarna tylko, gdy wszystkie sekcje czarne
+  const inkOf = e => blk || e.col==='black' ? COL.black : COL.blue, lineSt = W.simArr==='line' ? 'line' : 'solid';
+  const ink = blk || (W.exits||[]).every(e=>e.col==='black') ? COL.black : COL.blue;
+  INK_BLUE = ink===COL.blue; p.bg = COL.white; p.fr = ink; p.e = Math.max(5, Math.round(0.14*d)); p.r = Math.round(0.3*d);
+  const ins = p.c + p.e, sq = Math.round(1.55*d), lw = p.e;
+  const secs = (W.exits||[]).map(e=>({e, names:(e.sets||[]).flatMap(q=>wLines(q.names)), dir:+e.dir||0})).filter(q=>q.names.length);
+  if (!secs.length) return;
+  const anyL = secs.some(q=>q.dir<=0), anyR = secs.some(q=>q.dir>0);
+  const tx = ins + (anyL ? 2*gr + sq + 3*gr : 2.5*gr);
+  const tw = Math.max(...secs.map(q=>textBlock(q.names.join('\n'), d, p.prism, 10).w));
+  // szerokość tablicy: minimalna z treści albo podana (większa) – strzałki „w prawo” przy prawej ramce, nazwy zostają w kolumnie przy lewej (wg zdjęć)
+  const Wd = Math.max(Math.ceil((tx + tw + (anyR ? 3*gr + sq + 2*gr : 2.5*gr) + ins)/10)*10, Math.round(+W.simW || 0));
+  const els = []; let y = ins;
+  // linia między kierunkami: „Linia pod” przy kierunku (tak / nie), auto – bez linii między dwoma kierunkami jednowierszowymi (wiersze dalej co 10 gr)
+  const sepB = (a, b) => a.e.sepAfter==='yes' ? true : a.e.sepAfter==='no' ? false : !(a.names.length===1 && b.names.length===1);
+  let prevBase = 0, prevSq = 0;
+  secs.forEach((q,i)=>{
+    const sep = i ? sepB(secs[i-1], q) : true;
+    if (i && sep){ els.push(mk('rule',{y:y + lw/2, wd:lw, color: inkOf(secs[i-1].e)===COL.black && inkOf(q.e)===COL.black ? COL.black : ink})); y += lw; }
+    const t = mk('text',{text:q.names.join('\n'), d, color:inkOf(q.e), x:tx, y:0, lh:10, align:'left'});
+    const capH = (q.names.length-1)*10*gr + d, top = Math.max(i ? 2*gr : 2.5*gr, accentOver(t, 0) + gr);
+    // kwadrat wyśrodkowany na wierszach (od wierzchołków wielkich liter do linii pisma ostatniego wiersza), ≥ 1 gr od linii / ramki
+    const over = Math.max(0, (sq - capH)/2);
+    t.y = sep ? y + Math.max(top, over + gr) : Math.max(prevBase + 10*gr - d, prevSq + gr + over); const cy = t.y + capH/2;
+    prevBase = t.y + capH; prevSq = cy + sq/2;
+    els.push(t);
+    els.push(mk('lsym',{kind:'simarr', ang:q.dir, x: q.dir>0 ? Wd - ins - 2*gr - sq : ins + 2*gr, y:cy - sq/2, w:sq, h:sq, color:COL.black, bgc:blk ? 'none' : SIM_Y, st:lineSt}));
+    y = Math.max(t.y + capH + (i===secs.length-1 ? 4.5 : 4)*gr, cy + sq/2 + gr);
+  });
+  const Hd = Math.ceil((y + ins)/10)*10;
+  Object.assign(p, {auto:false, x:0, y:0, w:Wd, h:Hd});
+  S.els.push(...els);
+}
 function genE2(W){
   const p = P(), d = W.d, gr = d/6, A = BA[p.group]||BA.S, mot = p.bg.toLowerCase()===COL.blue, fg = inkFg(p.bg);
   let rows = W.exits.slice().sort((a,b)=>dirOrder.indexOf(+a.dir)-dirOrder.indexOf(+b.dir))
@@ -1835,8 +2008,11 @@ function genE2o(W, T){
   if (W.type==='E2d'){ genE2dNew(W, ex, G, fg); return; }
   const dir = +ex.dir, km = String(ex.km||'').trim();
   const left = T.both ? dir<=0 : dir<=0, right = T.both ? dir>=0 : dir>0;
-  const gx = left ? A.c + 2*gr : 0; moveGroup(G, gx, 0);
+  // E-2b: znak z listy (np. B-33) z lewej strony nazw, wyśrodkowany na całym zestawie (wg zdjęć tablic: Ø ≈ 1,9 d, odstęp od nazw ≈ 5 gr)
+  const xk = W.type==='E2b' && XSIGN[ex.sign] ? ex.sign : null, xz = xk ? xsSize(xk) : null, xs = d/210, xw = xz ? Math.round(xz.w*xs) : 0, xh = xz ? Math.round(xz.h*xs) : 0;
+  const sx = left ? A.c + 2*gr : 0, gx = sx + (xk ? xw + 5*gr : 0); moveGroup(G, gx, 0);
   let xr = gx + G.w; const els = [...G.els];
+  if (xk) els.push(mk('lsym',{kind:'xsign', key:xk, txt: ex.signTxt ?? (XSIGN[xk].t ? XSIGN[xk].t.def : undefined), x:sx, y:G.y + G.h/2 - xh/2, w:xw, h:xh, cl:4*gr, fixed:true}));
   if (km){ const w = textBlock(km, d, p.prism, 10).w; els.push(mk('text',{text:km, d, color:fg, x:xr + 6*gr, y:G.axisY-d/2})); xr += 6*gr + w; }
   if (left) els.unshift(mk('barrow',{g:p.group, ang:ARR_ANG[ex.dir], color:fg, x:A.c/2, y:G.axisY}));
   if (right) els.push(mk('barrow',{g:p.group, ang:ARR_ANG[ex.dir], color:fg, x:xr + 2*gr + A.c/2, y:G.axisY}));
@@ -2413,17 +2589,27 @@ function drawLsym(ctx, el){
     case 'end': // symbol znaku D-4: czerwona belka w obwódce, trzon 150
       ctx.fillRect(0, 0, el.w, 90); ctx.fillStyle = COL.red; ctx.fillRect(8, 8, el.w-16, 74); ctx.fillStyle = c; ctx.fillRect((el.w-150)/2, 90, 150, el.h-90); break;
     case 'veh': drawVeh(ctx, el.v, el.w, el.h, c, bg, el.flip); break;
+    case 'simarr': { // SIM Poznań: żółty kwadrat, czarna strzałka (wg zdjęć): długość 0,86, grot 0,46 × 0,38, trzon 0,17 boku
+      const a = el.w; if (el.bgc!=='none'){ ctx.fillStyle = el.bgc || SIM_Y; ctx.fillRect(0, 0, a, el.h); } ctx.fillStyle = c;
+      ctx.translate(a/2, el.h/2); ctx.rotate(((+el.ang||0) - 90)*Math.PI/180);
+      if (el.st==='line'){ // strzałka liniowa (wg zdjęć): kreski 0,12 boku; czubek 0,1 boku od krawędzi kwadratu, koniec trzonu 0,1 od przeciwnej; czubek 0,37 od środka, koniec trzonu 0,39 za środkiem;
+        // ramiona grotu pod 45°, zewnętrzna krawędź ramienia 0,39 boku od osi, końce ramion ścięte prostopadle, wierzchołek ostry
+        const sw = 0.12*a, xt = (0.4 - 0.71*0.12)*a, xe = -0.4*a, k = 0.35*a; ctx.strokeStyle = c; ctx.lineWidth = sw;
+        ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(xe, 0); ctx.lineTo(xt - sw/2, 0); ctx.stroke();
+        ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.miterLimit = 4; ctx.beginPath(); ctx.moveTo(xt - k, -k); ctx.lineTo(xt, 0); ctx.lineTo(xt - k, k); ctx.stroke(); break; }
+      const L = 0.43*a, hw = 0.23*a, hl = 0.38*a, s2 = 0.085*a;
+      ctx.beginPath(); [[L,0],[L-hl,hw],[L-hl,s2],[-L,s2],[-L,-s2],[L-hl,-s2],[L-hl,-hw]].forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.closePath(); ctx.fill(); break; }
     case 'e1a': { // strzała E-1a (rys. 9.5.16): początek układu – czubek strzały głównej
-      ctx.translate(300, 0); const B = el.h;
-      const P0 = [[0,0],[300,300],[300,512],[125,337],[125,B],[25,B],[25,237],[0,212],[-25,237],[-25,B],[-125,B],[-125,337],[-300,512],[-300,300]];
+      const ks = el.ks || 1, f = el.f || 1; ctx.scale(ks, ks); ctx.translate(300*f, 0); const B = el.h/ks;
+      const P0 = [[0,0],[300,300],[300,512],[125,337],[125,B],[25,B],[25,237],[0,212],[-25,237],[-25,B],[-125,B],[-125,337],[-300,512],[-300,300]].map(([a,b])=>[a*f, b===B ? B : b*f]);
       ctx.beginPath(); P0.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.closePath(); ctx.fill();
-      (el.dys||[0]).forEach((dy,j)=>{ const sh = !!(el.shs||[])[j], t = e1aExit(dy, sh), {ax, R, bw} = E1A, phi = sh ? E1A_S.phi : E1A.phi;
+      (el.dys||[0]).forEach((dy,j)=>{ const sh = !!(el.shs||[])[j], t = e1aExit(dy, sh, f), {R} = E1A, ax = E1A.ax*f, bw = E1A.bw*f, phi = sh ? E1A_S.phi : E1A.phi;
         if (t.yc > B) return;
         ctx.strokeStyle = c; ctx.lineWidth = bw; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(ax, B); ctx.lineTo(ax, t.yc);
         ctx.arc(ax + R, t.yc, R, Math.PI, Math.PI + phi); ctx.lineTo(t.bend[0], t.bend[1]); ctx.stroke();
         // grot zjazdu: czubek, zadziory 120 od osi i 120 wstecz, cięcie 120, krawędź wewnętrzna 45° do pasa
         const [ux, uy] = t.u, nx = -uy, ny = ux;
-        ctx.beginPath(); [[0,0],[-120,120],[-240,120],[-170,50],[-170,-50],[-240,-120],[-120,-120]].forEach(([a,q],i)=>{ const x = t.tip[0] + a*ux + q*nx, y = t.tip[1] + a*uy + q*ny; i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+        ctx.beginPath(); [[0,0],[-120,120],[-240,120],[-170,50],[-170,-50],[-240,-120],[-120,-120]].forEach(([a,q],i)=>{ const x = t.tip[0] + a*f*ux + q*f*nx, y = t.tip[1] + a*f*uy + q*f*ny; i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
         ctx.closePath(); ctx.fill(); });
       break; }
     case 'r4': drawR4(ctx, el); break;
@@ -2719,7 +2905,7 @@ function genF56(W){
   const thickMain = W.thick==='main', wv = thickMain ? 100 : 60, wa = thickMain ? 60 : 100, ps = W.plSize==='small' ? 102/132 : 1;
   const ring = W.layout==='ring', Rr = ring ? 200 : 0, rw = wv;
   const arms = (W.farms||[]).filter(A=>F6_ARMS.some(q=>q[1]===+A.dir)).map(A=>{ const key = XSIGN[A.sign] ? A.sign : null;
-    return {dir:+A.dir, jn:ring || +A.dir===0 ? 1 : Math.max(1, Math.min(4, +A.jn||1)), key, txt:A.txt, pl:String(A.pl||'').trim(), ...(key ? xsSize(key) : {w:0, h:0})}; });
+    return {dir:+A.dir, jn:ring || +A.dir===0 ? 1 : Math.max(1, Math.min(4, +A.jn||1)), key, txt:A.txt, pl:String(A.pl||'').trim(), plPos:A.plPos||'', ...(key ? xsSize(key) : {w:0, h:0})}; });
   const U = th => { const r = th*Math.PI/180; return [Math.sin(r), -Math.cos(r)]; };
   const els = [], SN = [];
   const newBB = ()=>({x0:-wv/2, y0:0, x1:wv/2, y1:0});
@@ -2731,16 +2917,20 @@ function genF56(W){
     // długość do końca grotu: bez znaku 250 (na wprost 314), ze znakiem: 250 od osi + znak + 156; rondo – od zewnętrznej krawędzi pierścienia
     const ext = A.key ? (A.dir===0 ? A.h : diag ? Math.max(A.w, A.h) : A.w) : 0;
     // szersza tabliczka (np. adnotacja) – znak odsunięty tak, by tabliczka nie wchodziła na linię przelotową (≥ 70 od jej krawędzi)
-    const plW = A.key && A.pl ? tplateLayout(A.pl, ps).w : 0, wEff = Math.max(A.w, plW);
-    let off = diag && A.key ? (wv/2 + 70 + wEff/2)/0.7071 - ext/2 : A.dir===0 ? 250 : Math.max(250, wv/2 + 70 + (wEff - A.w)/2);
+    // tabliczka obok znaku (plPos R / L) – nie wpływa na odsunięcie wzdłuż ramienia; pod znakiem na wprost – między znakiem a skrzyżowaniem (≥ 60 od ramion)
+    const side = A.key && A.pl && A.plPos ? A.plPos : '', PL = A.key && A.pl ? tplateLayout(A.pl, ps) : null;
+    const plW = PL && !side ? PL.w : 0, wEff = Math.max(A.w, plW);
+    let off = diag && A.key ? (wv/2 + 70 + wEff/2)/0.7071 - ext/2 : A.dir===0 ? (PL && !side ? Math.max(250, wa/2 + 60 + 35 + PL.h) : 250) : Math.max(250, wv/2 + 70 + (wEff - A.w)/2);
     if (ring) off = Math.max(off, Rr + 90);
     const Lt = A.key ? off + ext + 156 : (ring ? Rr : 0) + (A.dir===0 ? 314 : 250);
     const s0 = ring ? Rr - rw/2 : 0, e = V.mul(u, Lt - hl), T = V.mul(u, Lt);
     part.push({A, el:mk('route',{x:0, y:0, w, pts:[V.mul(u, s0), e], tip:true, tip0:false, round:0, color:fg, fixed:true})});
     growB(b, Math.min(0,T[0]) - w/2, Math.min(0,T[1]) - w/2, Math.max(0,T[0]) + w/2, Math.max(0,T[1]) + w/2);
-    if (A.key){ const c = V.mul(u, off + ext/2); const q = {key:A.key, txt:A.txt, pl:A.pl, ps, plain:true, w:A.w, h:A.h, cx:c[0], cy:c[1], jn:A.jn}; SN.push(q);
+    if (A.key){ const c = V.mul(u, off + ext/2); const q = {key:A.key, txt:A.txt, pl:A.pl, plPos:side, ps, plain:true, w:A.w, h:A.h, cx:c[0], cy:c[1], jn:A.jn}; SN.push(q);
       growB(b, c[0] - A.w/2, c[1] - A.h/2 - 160, c[0] + A.w/2, c[1] + A.h/2);
-      if (A.pl){ const P2 = tplateLayout(A.pl, ps); growB(b, c[0] - P2.w/2, c[1], c[0] + P2.w/2, c[1] + A.h/2 + 35 + P2.h + 30); } }
+      if (A.pl){ const P2 = PL;
+        if (side){ const sg = side==='R' ? 1 : -1, xn = c[0] + sg*(A.w/2 + 35), xf = xn + sg*P2.w; growB(b, Math.min(xn, xf), c[1] - P2.h/2, Math.max(xn, xf), c[1] + P2.h/2); }
+        else growB(b, c[0] - P2.w/2, c[1], c[0] + P2.w/2, c[1] + A.h/2 + 35 + P2.h + 30); } }
   }
   if (ring) growB(JB.get(1), -Rr, -Rr, Rr, Rr);
   // położenie skrzyżowań: kolejne niżej o tyle, by treść sąsiednich nie zachodziła na siebie (≥ 60), min. 400
@@ -2788,7 +2978,7 @@ function genFromWiz(){
     case 'FRiv': genFRiv(W); break;
     case 'F56': genF56(W); break;
     case 'E1': if (W.type==='E1a') genE1a(W); else genE1(W); break;
-    case 'E2': genE2(W); break;
+    case 'E2': if (T.sim) genSIM(W); else genE2(W); break;
     case 'E2o': genE2o(W, T); break;
     case 'E13': genRows(W, false); break;
     case 'E14': genRows(W, true); break;
@@ -2804,12 +2994,14 @@ function genFromWiz(){
 }
 function wizDefault(type){
   const T = WTYPES[type];
-  const b = {type, sym:T.sym||(T.fam==='E20' ? '' : 'none'), group:T.group, d:T.d, bg:'auto', layout:'cross', km:'', sep:'auto', part:0, rows:'', roads:'', text:'', text2:'', dir:'R', exits:[]};
+  const b = {type, sym:T.sym||(T.fam==='E20' ? '' : 'none'), group:T.group, d:T.d, bg:'auto', sit:'new', layout:'cross', km:'', sep:'auto', part:0, rows:'', roads:'', text:'', text2:'', dir:'R', exits:[]};
   const ex = (dir, roads, names, local='', main=false, km='') => ({dir, roads, names, local, main, km});
   switch (type){
     case 'E1':  b.km = '300 m'; b.exits = [ex(0,'S7 E77','Gdańsk','',true), ex(-90,'','Kostrzyn nad Odrą {PL D}'), ex(90,'62','Płock [Centrum]')]; break;
     case 'E1a': b.km = '1500 m'; b.speed = ''; b.exits = [ex(0,'A4','Wrocław','',true), ex(45,'45','Opole\nRacibórz\nKrapkowice')]; break;
     case 'E1b': b.exits = [ex(0,'45','Opole','',true), ex(-90,'A4','Kraków'), ex(90,'A4','Wrocław')]; break;
+    case 'SIMPC': b.exits = [ex(0,'','Piątkowo\nŁawica'), ex(90,'','Centrum\nNaramowice\nMorasko')]; break;
+    case 'SIMP': b.exits = [ex(0,'','Winogrady\nPiątkowo'), ex(-90,'','Centrum\nWilda\nGrunwald\nJeżyce')]; break;
     case 'E2a': b.exits = [ex(0,'423','Opole'), ex(-90,'409','Krapkowice'), ex(90,'409','Strzelce Op.')]; break;
     case 'E2b': b.exits = [ex(-90,'19','Rzeszów\nNałęczów'), ex(90,'17','Warszawa')]; break;
     case 'E2c': b.exits = [ex(0,'A4 E40','Wrocław'), ex(45,'94','Opole')]; break;
@@ -2947,14 +3139,22 @@ const wRow = (label, inner) => `<div class="row"><label>${label}</label>${inner}
 const KOPTS = [['auto','auto'], ...Object.entries(SK).map(([k,v])=>[k, v.n])];
 function renderWiz(){
   normWiz(WZ);
-  const W = WZ, T = WTYPES[W.type], f = T.fam;
+  const W = WZ, T = WTYPES[W.type], f = T.fam, sim = !!T.sim; // SIM – bez numerów dróg, odległości, pól i tabliczek
   let h = wRow('Znak', `<select data-w="type">${wOpt(Object.entries(WTYPES).map(([k,v])=>[k,v.n]), W.type)}</select>`);
   if (f[0]==='F'){
     h += wRow('Pismo (d)', `<select data-w="d">${wOpt(LG.map(([n,d])=>[d, n+' · '+d]), W.d)}</select>`);
     h += wRow('Kolorystyka', `<select data-w="bg">${wOpt([['auto', T.bg==='yellow' ? 'wg znaku (żółto-czarna)' : 'wg znaku (niebiesko-biała)'],['blue','niebiesko-biała (stała)'],['yellow','żółto-czarna (tymczasowa)']], W.bg)}</select>`);
   } else if (f!=='R') {
-  h += wRow('Grupa / pismo', `<select data-w="group">${wOpt(Object.keys(SG).map(k=>[k, k+' – '+SG[k].n.split(' (')[0]]), W.group)}</select><select data-w="d">${wOpt(LG.map(([n,d])=>[d, n+' · '+d]), W.d)}</select>`);
-  h += T.prl ? ''
+  { const fx = SIZE_FIX[W.type], t = SIZE_T[W.type], lg = d => (LG.find(q=>q[1]===+d)||['?'])[0] + ' · ' + d, man = [['custom','inne – grupa i pismo ręcznie']];
+    if (fx) h += wRow('Wielkość', `<select data-w="sit">${wOpt([['fix', `stała wg rysunku konstrukcyjnego (${fixLab(W)})`], ...man], W.sit)}</select>`);
+    else if (t && t.any) h += wRow('Pismo', `<select data-w="sit">${wOpt([['any','jak największe pismo znaku nad nim'], ...man], W.sit)}</select>${W.sit!=='custom' ? `<select data-w="d">${wOpt(t.any.map(d=>[d, lg(d)]), W.d)}</select>` : ''}`);
+    else if (t){ h += wRow('Gdzie stoi znak', `<select data-w="sit">${wOpt([...sitList(W).map(q=>[q[0], q[1]]), ...man], W.sit)}</select>`);
+      if (W.sit!=='custom'){ const g = SG[W.group];
+        h += wRow('Pismo', `<select data-w="d">${wOpt(dList(W).map(d=>[d, lg(d)]), W.d)}</select>`);
+        h += `<div class="note">Grupa ${g.n.split(' (')[0]} (${W.group}): ramka ${g.e}, obwódka ${g.c}, R${g.r}; pismo dopuszczalne wg tab. 1.9: ${dList(W).join(' / ')} mm.</div>`; } }
+    if (!t && !fx || W.sit==='custom')
+      h += wRow('Grupa / pismo', `<select data-w="group">${wOpt(Object.keys(SG).map(k=>[k, k+' – '+SG[k].n.split(' (')[0]]), W.group)}</select><select data-w="d">${wOpt(LG.map(([n,d])=>[d, n+' · '+d]), W.d)}</select>`); }
+  h += T.prl || sim ? ''
              : wRow('Tło', `<select data-w="bg">${wOpt([['auto','wg rodzaju znaku'],['green','zielone'],['blue','niebieskie'],['white','białe']], W.bg)}</select>`);
   }
   if (f==='FL'){
@@ -2997,6 +3197,7 @@ function renderWiz(){
         h += wRow('Znak', `<select data-fa="${i}:sign">${wOpt(sOpts, A.sign||'')}</select>`);
         const sk = A.sign; if (XSIGN[sk] && XSIGN[sk].t) h += wRow('  napis na znaku', `<input data-fa="${i}:txt" value="${esc(A.txt ?? XSIGN[sk].t.def)}" style="width:7em">`);
         if (sk) h += wRow('  tabliczka', `<input data-fa="${i}:pl" value="${esc(A.pl||'')}" placeholder="np. 3,5 t / nie dotyczy|dostaw" style="width:11em">`);
+        if (sk && A.pl) h += wRow('  położenie tabliczki', `<select data-fa="${i}:plPos">${wOpt([['','pod znakiem (rys. 9.6.9)'],['R','z prawej strony znaku'],['L','z lewej strony znaku']], A.plPos||'')}</select>`);
         h += `</div>`;
       });
       h += `<div class="btns"><button data-wact="fadd">+ ramię</button></div>`;
@@ -3027,13 +3228,16 @@ function renderWiz(){
     h += `<div class="note">Objazd – linia 80 mm, zamknięty odcinek – dwie cienkie linie, znak B-1 Ø400, węzły R40, nazwy 72 mm (rys. 9.6.11). Minimum 1400 × 1700 mm.</div>`;
   }
   if (f==='E1'){
+    if (W.type==='E1a') h += wRow('Grubość strzałek', `<select data-w="arrF" title="przekrój strzały głównej i zjazdów względem rys. 9.5.16 (długości bez zmian); całość skalowana do pisma (d / 420)">${wOpt([['100','100% – wg rys. 9.5.16'],['90','90%'],['80','80%'],['70','70%']], String(W.arrF||100))}</select>`);
     if (W.type==='E1a') h += `<div class="note">Każdy kierunek bez pierwszeństwa = osobny zjazd (do 4, kolejne niżej, każdy z własnym polem). Znak na zjeździe (np. B-33) – w ustawieniach kierunku.</div>`;
     else h += wRow('Układ', `<select data-w="layout">${wOpt([['cross','skrzyżowanie'],['ring','rondo (ruch okrężny)'],['ringx','rondo złożone (dowolne kąty ramion)']], W.layout)}</select>`);
     if (W.type!=='E1a' && W.layout==='ringx') h += `<div class="note">Rondo złożone: kąt ramienia w stopniach od kierunku na wprost (w prawo dodatnie, w lewo ujemne, do ±170). Opis przy grocie z boku (u góry – nad grotem); kilka znaków na skośnym ramieniu – jeden za drugim wzdłuż ramienia (Znak 1 najbliżej ronda). Układ wg tablic w terenie, rozporządzenie pokazuje rondo z ramionami co 45°.</div>`;
     h += wRow('Odległość (róg)', `<input data-w="km" value="${esc(W.km)}" placeholder="np. 300 m – puste = brak">`);
   }
-  if (EXFAM.includes(f)) h += wRow('Numery dróg', `<select data-w="shAlign">${wOpt([['right','do prawej (przy nazwach)'],['center','wyśrodkowane w kolumnie'],['left','do lewej']], W.shAlign||'right')}</select>`);
-  if (f==='E2') h += wRow('Linie rozdziel.', `<select data-w="sep">${wOpt([['auto','auto (gdy > 1 nazwa)'],['yes','zawsze'],['no','nigdy']], W.sep)}</select>`);
+  if (EXFAM.includes(f) && !sim) h += wRow('Numery dróg', `<select data-w="shAlign">${wOpt([['right','do prawej (przy nazwach)'],['center','wyśrodkowane w kolumnie'],['left','do lewej']], W.shAlign||'right')}</select>`);
+  if (sim) h += wRow('Szerokość [mm]', `<input type="number" data-w="simW" value="${+W.simW||''}" min="0" step="10" placeholder="auto (z treści)" title="szerokość tablicy; mniejsza niż wymaga treść – zostaje szerokość z treści" style="width:9em">`);
+  if (sim) h += wRow('Strzałki', `<select data-w="simArr">${wOpt([['solid','pełne (grot + trzon)'],['line','liniowe (otwarty grot)']], W.simArr||'solid')}</select>`);
+  if (f==='E2' && !sim) h += wRow('Linie rozdziel.', `<select data-w="sep">${wOpt([['auto','auto (gdy > 1 nazwa)'],['yes','zawsze'],['no','nigdy']], W.sep)}</select>`);
   if (W.type==='E2d'){
     h += wRow('Pasy na wprost', `<input data-w="nArr" type="number" min="1" max="8" value="${esc(W.nArr||2)}" title="liczba pasów ruchu na wprost – strzałka w osi każdego pasa (człon na wprost)">`)
       + wRow('Szer. pasa p / pw', `<input data-w="laneW" type="number" step="50" value="${esc(W.laneW||'')}" placeholder="auto" style="width:6em" title="szerokość pasa ruchu p (mm), auto: 3750 autostrada, 3500 droga ekspresowa"><input data-w="pw" type="number" step="50" value="${esc(W.pw||'')}" placeholder="= p" style="width:6em" title="szerokość pasa wyłączania pw (mm)">`)
@@ -3105,18 +3309,22 @@ function renderWiz(){
       const arcOk = f==='E1' && W.type!=='E1a' && !/^ring/.test(W.layout) && !e.main;
       if (f==='E1' && W.type!=='E1a' && W.layout==='ringx') h += wRow('Kąt ramienia [°]', `<input type="number" data-x="${i}:dir" value="${+e.dir}" min="-170" max="170" step="5" title="0 = na wprost, 90 = w prawo, −90 = w lewo" style="flex:1;min-width:5em">`);
       else if (f!=='EA') h += wRow('Kierunek', `<select data-x="${i}:dir">${arcOk ? wOpt([...DIRS, ...DIRS_ARC], e.curve && [45,90,-45,-90].includes(+e.dir) ? 'c'+e.dir : e.dir) : wOpt(DIRS, e.dir)}</select>`);
+      if (sim && i < W.exits.length-1) h += wRow('Linia pod', `<select data-x="${i}:sepAfter">${wOpt([['auto','auto (brak między kierunkami jednowierszowymi)'],['yes','tak'],['no','nie']], e.sepAfter||'auto')}</select>`);
+      if (W.type==='SIMP') h += wRow('Kolor pisma', `<select data-x="${i}:col">${wOpt([['','niebieski'],['black','czarny']], e.col||'')}</select>`);
       if (f==='E1') h += wRow('Pierwszeństwo', `<label style="flex:1;color:var(--txt)"><input type="checkbox" data-x="${i}:main" ${e.main?'checked':''}> droga z pierwszeństwem (linia a)</label>`);
       if (f==='E1' && W.type!=='E1a') h += wRow('Przesunięcie opisu [%]', `<input type="number" data-x="${i}:offX" value="${+e.offX||0}" step="5" title="w poziomie, % szerokości opisu: + w prawo, − w lewo" style="flex:1;min-width:4em"> <input type="number" data-x="${i}:offY" value="${+e.offY||0}" step="5" title="w pionie, % wysokości opisu: + w górę, − w dół" style="flex:1;min-width:4em">`);
       if (f==='E1' && W.type!=='E1a' && !e.main && +e.dir!==0) h += wRow('Długość ramienia', `<select data-x="${i}:fixArm">${wOpt([['','wydłużaj ramię, gdy opis się nie mieści'],['1','stała – opis szuka miejsca w kierunku strzałki']], e.fixArm ? '1' : '')}</select>`);
-      if (f==='E1' && W.type!=='E1a' && +e.dir===0) h += wRow('W osi strzałki', `<select data-x="${i}:topAlign">${wOpt([['','środek całego zestawu (numery + nazwa)'],['name','środek nazwy'],['road','środek numerów dróg']], e.topAlign||'')}</select>`);
+      if (f==='E1' && W.type!=='E1a' && +e.dir===0) h += wRow('W osi strzałki', `<select data-x="${i}:topAlign">${wOpt([['','środek całego zestawu (numery + nazwa)'],['name','środek nazwy'],['road','środek numerów dróg'], ...(()=>{ const nR = Math.max(0, ...(e.sets||[]).map(q=>{ const c = {}; for (const r of exRoads(q)) c[r.row||0] = (c[r.row||0]||0) + 1; return Math.max(0, ...Object.values(c)); }));
+        return nR>1 ? Array.from({length:Math.min(nR,4)}, (_,k)=>['road'+(k+1), `środek ${k+1}. numeru drogi`]) : []; })()], e.topAlign||'')}</select>`);
       if (f==='E1' && W.type!=='E1a' && !/^ring/.test(W.layout) && +e.dir!==0 && !e.main){
         h += wRow('Skrzyżowanie', `<select data-x="${i}:jn">${wOpt([[1,'1 – na końcu linii głównej (górne)'],[2,'2 – wcześniejsze (niżej)'],[3,'3'],[4,'4']], e.jn||1)}</select>`);
       }
-      if (f==='E1' && (W.type!=='E1a' || !e.main)){
-        h += wRow(W.type==='E1a' ? 'Znak na zjeździe' : 'Znak na ramieniu', `<select data-x="${i}:sign">${wOpt([['','— brak —'], ...Object.entries(XSIGN).map(([k2,v])=>[k2, v.n])], e.sign||'')}</select>`);
+      if (W.type==='E1a') h += wRow('Odstęp góra / dół [mm]', `<input type="number" data-x="${i}:mT" value="${+e.mT||0}" min="0" step="10" title="dodatkowy odstęp nad zestawem kierunku – strzałki przesuwają się razem z nim"><input type="number" data-x="${i}:mB" value="${+e.mB||0}" min="0" step="10" title="dodatkowy odstęp pod zestawem kierunku">`);
+      if ((f==='E1' && (W.type!=='E1a' || !e.main)) || W.type==='E2b'){
+        h += wRow(W.type==='E1a' ? 'Znak na zjeździe' : W.type==='E2b' ? 'Znak przy nazwach' : 'Znak na ramieniu', `<select data-x="${i}:sign">${wOpt([['','— brak —'], ...Object.entries(XSIGN).map(([k2,v])=>[k2, v.n])], e.sign||'')}</select>`);
         if (e.sign && XSIGN[e.sign] && XSIGN[e.sign].t) h += wRow('  napis na znaku', `<input data-x="${i}:signTxt" value="${esc(e.signTxt ?? XSIGN[e.sign].t.def)}" style="width:7em">`);
-        if (e.sign) h += wRow('  tabliczka', `<input data-x="${i}:signPl" value="${esc(e.signPl||'')}" placeholder="np. 5 t – puste = brak" style="width:9em">`);
-        if (W.type!=='E1a') for (const n of [2,3]){ if (!e[n===2 ? 'sign' : 'sign2']) break; // kolejne znaki na tym samym ramieniu
+        if (e.sign && W.type!=='E2b') h += wRow('  tabliczka', `<input data-x="${i}:signPl" value="${esc(e.signPl||'')}" placeholder="np. 5 t – puste = brak" style="width:9em">`);
+        if (W.type!=='E1a' && W.type!=='E2b') for (const n of [2,3]){ if (!e[n===2 ? 'sign' : 'sign2']) break; // kolejne znaki na tym samym ramieniu
           const sk = e['sign'+n];
           h += wRow('Znak '+n, `<select data-x="${i}:sign${n}">${wOpt([['','— brak —'], ...Object.entries(XSIGN).map(([k2,v])=>[k2, v.n])], sk||'')}</select>`);
           if (sk && XSIGN[sk] && XSIGN[sk].t) h += wRow('  napis na znaku', `<input data-x="${i}:signTxt${n}" value="${esc(e['signTxt'+n] ?? XSIGN[sk].t.def)}" style="width:7em">`);
@@ -3129,14 +3337,14 @@ function renderWiz(){
       if (W.type==='E2d' && +e.dir!==0) h += wRow('Strzałka przy nazwie', `<select data-x="${i}:larr">${wOpt([['','krótka (tab. 9.5.6)'],['1','długa (wg tablic w terenie)']], e.larr ? '1' : '')}</select>`);
       if (W.type==='E2d' && +e.dir===0) h += wRow('Pasy pod członem', `<input data-x="${i}:nLanes" type="number" min="1" max="8" value="${esc(e.nLanes||'')}" placeholder="${esc(W.nArr||2)}" title="liczba pasów na wprost pod tym członem (puste = wspólna „Pasy na wprost”) – szerokość = liczba × p">`);
       if (W.type==='E2d' && +e.dir!==0) h += wRow('Pasy zjazdowe', `<input data-x="${i}:nLanes" type="number" min="1" max="4" value="${esc(e.nLanes||1)}" title="liczba pasów wyłączania – szerokość członu = liczba × pw, strzałka 45° w osi każdego pasa">`);
-      if (f==='E2' || f==='E2o') h += wRow('Odległość [km]', `<input data-x="${i}:km" value="${esc(e.km)}" placeholder="opcjonalnie">`);
+      if ((f==='E2' && !sim) || f==='E2o') h += wRow('Odległość [km]', `<input data-x="${i}:km" value="${esc(e.km||'')}" placeholder="opcjonalnie">`);
       if (f==='EA') h += wRow('Odległość [km]', `<input data-x="${i}:km" value="${esc(e.km)}" placeholder="opcjonalnie">`);
       const SS = e.sets;
       if (SS.length>1 && (f==='E1' || f==='E2')){
         const ao = [['','auto'], ['c','na środku całości'], ...SS.map((q,k)=>['s:'+k, `w osi zestawu ${k+1}`]), ...SS.slice(1).map((q,k)=>['b:'+(k+1), `między zestawem ${k+1} i ${k+2}`])];
         h += wRow(f==='E1' ? 'Ramię / strzałka' : 'Strzałka', `<select data-x="${i}:arrowAt">${wOpt(ao, e.arrowAt||'')}</select>`);
       }
-      if (f==='E2'){
+      if (f==='E2' && !sim){
         h += wRow('Pole autostrady', `<select data-x="${i}:fieldMode">${wOpt([['box','ramka wokół zestawu'],['band','pełny pas wiersza']], e.fieldMode||(W.type==='E2c' || W.type==='E2e' ? 'band' : 'box'))}</select>`);
         h += wRow('Linia pod', `<select data-x="${i}:sepAfter">${wOpt([['auto','wg ustawienia znaku'],['yes','tak'],['no','nie']], e.sepAfter||'auto')}</select>`);
       }
@@ -3146,21 +3354,22 @@ function renderWiz(){
           + (SS.length>1 ? `<button data-wact="sup:${id}" title="W górę" ${si===0?'disabled':''}>↑</button><button data-wact="sdn:${id}" title="W dół" ${si===SS.length-1?'disabled':''}>↓</button><button data-wact="sdel:${id}" title="Usuń zestaw">✕</button>` : '') + `</div>`;
         const lineOpts = [['0','przy: wg położenia numerów'], ...nl.map((t,k)=>[k+1, `przy: ${k+1}. ${t}`])];
         if (nl.length>1){ lineOpts.push(['all', 'środek: wszystkie nazwy']); for (let a=1; a<=nl.length; a++) for (let b=a+1; b<=nl.length; b++) if (a>1 || b<nl.length) lineOpts.push([`${a}-${b}`, `środek: nazwy ${a}.–${b}.`]); }
-        h += wRow('Numery dróg', `<div class="lst">${q.rl.map((r,j)=>`<div class="it"><select data-sr="${id}:${j}:kind">${wOpt(KOPTS, r.kind||'auto')}</select><input data-sr="${id}:${j}:num" value="${esc(r.num)}" placeholder="nr" style="width:58px"><button data-wact="rdel:${id}:${j}" title="Usuń numer">✕</button></div>`
+        if (!sim) h += wRow('Numery dróg', `<div class="lst">${q.rl.map((r,j)=>`<div class="it"><select data-sr="${id}:${j}:kind">${wOpt(KOPTS, r.kind||'auto')}</select><input data-sr="${id}:${j}:num" value="${esc(r.num)}" placeholder="nr" style="width:58px"><button data-wact="rdel:${id}:${j}" title="Usuń numer">✕</button></div>`
           + (q.rl.length>1 || nl.length>1 ? `<div class="it">${q.rl.length>1 ? `<select data-sr="${id}:${j}:row" title="rząd numerów – kilka rzędów jeden pod drugim, razem wyśrodkowane przy nazwach">${wOpt([['0','rząd 1'],['1','rząd 2'],['2','rząd 3']], r.row ?? 0)}</select>` : ''}${nl.length>1 ? `<select data-sr="${id}:${j}:line" title="przy której nazwie stoi numer albo względem których nazw jest wyśrodkowany">${wOpt(lineOpts, r.line||0)}</select>` : ''}</div>` : '')).join('')}<button data-wact="radd:${id}">+ numer</button></div>`);
         if (q.rl.length) h += wRow('Położenie nr', `<select data-s="${id}:numAlign">${wOpt([['','domyślnie ('+(f==='EA'?'przy pierwszej':'na środku')+')'],['mid','na środku nazw'],['top','przy pierwszej nazwie'],['each','przy każdej nazwie'],['above','nad nazwą (kierunkiem)']], q.numAlign||'')}</select>`);
-        if ((f==='E1' || f==='E2') && nl.length>1) h += wRow(f==='E1' ? 'Położenie ramienia' : 'Położenie strzałki', `<select data-s="${id}:arrowLine">${wOpt([['','wg położenia numerów'],['mid','na środku nazw'], ...nl.map((t,k)=>['l:'+k, `przy: ${k+1}. ${t}`])], q.arrowLine||'')}</select>`);
+        if ((f==='E1' || f==='E2') && !sim && nl.length>1) h += wRow(f==='E1' ? 'Położenie ramienia' : 'Położenie strzałki', `<select data-s="${id}:arrowLine">${wOpt([['','wg położenia numerów'],['mid','na środku nazw'], ...nl.map((t,k)=>['l:'+k, `przy: ${k+1}. ${t}`])], q.arrowLine||'')}</select>`);
         h += wRow('Miejscowości', `<textarea data-s="${id}:names" rows="2" placeholder="${W.type==='E3' ? 'jedna nazwa w wierszu; z odległością: Wolin;32' : 'jedna nazwa w wierszu'}">${esc(q.names)}</textarea>`);
-        h += wRow('Tabliczki', `<div class="lst">${q.local.map((l,j)=>`<div class="it plt"><div class="it"><select data-sl="${id}:${j}:picto" title="Symbol">${wOpt(LPOPTS, l.picto||'')}</select><button data-wact="ldel:${id}:${j}" title="Usuń tabliczkę">✕</button></div><input data-sl="${id}:${j}:text" value="${esc(l.text)}" placeholder="napis, np. Centrum – „|” nowy wiersz, {S} wyróżnik"><select data-sl="${id}:${j}:al" title="Wyrównanie wierszy tabliczki">${wOpt([['','wiersze: auto'],['left','wiersze do lewej'],['center','wiersze wyśrodkowane'],['right','wiersze do prawej']], l.al||'')}</select></div>`).join('')}<button data-wact="ladd:${id}">+ tabliczka</button></div>`);
+        if (!sim) h += wRow('Tabliczki', `<div class="lst">${q.local.map((l,j)=>`<div class="it plt"><div class="it"><select data-sl="${id}:${j}:picto" title="Symbol">${wOpt(LPOPTS, l.picto||'')}</select><button data-wact="ldel:${id}:${j}" title="Usuń tabliczkę">✕</button></div><input data-sl="${id}:${j}:text" value="${esc(l.text)}" placeholder="napis, np. Centrum – „|” nowy wiersz, {S} wyróżnik"><select data-sl="${id}:${j}:al" title="Wyrównanie wierszy tabliczki">${wOpt([['','wiersze: auto'],['left','wiersze do lewej'],['center','wiersze wyśrodkowane'],['right','wiersze do prawej']], l.al||'')}</select></div>`).join('')}<button data-wact="ladd:${id}">+ tabliczka</button></div>`);
         if (q.local.length) h += wRow('Układ tabliczek', `<select data-s="${id}:plRow">${wOpt([['','pod nazwą, jedna pod drugą'], ...(q.local.length > 1 ? [['1','pod nazwą, obok siebie (jeden wiersz)']] : []), ['side','obok nazwy, jedna pod drugą']], q.plRow==='side' ? 'side' : q.plRow ? '1' : '')}</select>`);
         if (q.local.length > 1) h += wRow('Szerokość tabliczek', `<label style="flex:1;color:var(--txt)"><input type="checkbox" data-s="${id}:plEq" ${q.plEq?'checked':''}> jednakowa (jak najszersza)</label>`);
         h += `</div>`;
       });
-      if (f!=='E2o') h += `<div class="btns"><button data-wact="sadd:${i}">+ zestaw</button></div>`;
+      if (f!=='E2o' && !sim) h += `<div class="btns"><button data-wact="sadd:${i}">+ zestaw</button></div>`;
       h += `</div>`;
     });
     if (f!=='EA') h += `<div class="btns"><button data-wact="add">+ Dodaj kierunek</button></div>`;
-    h += `<div class="note"><b>Nazwy:</b> <code>[Centrum]</code> – białe pole informacji lokalnej obok nazwy (sam <code>[…]</code> w wierszu – osobna tabliczka), <code>{PL D}</code> – wyróżniki państw przy przejściu granicznym (w osobnym wierszu – pod nazwą). Tabliczki (białe pole, niebieski napis, opcjonalny piktogram) dodajesz w zestawie przyciskiem „+ tabliczka”.<br><b>Zestawy:</b> kierunek może mieć kilka zestawów jeden pod drugim (np. autostrada w niebieskim polu, pod nią pozostałe miejscowości); każdy ma własne numery i pole. Kolejność zmieniasz strzałkami ↑↓.<br><b>Numery</b> w trybie auto: 1–2 cyfry → E-15a, 3–4 cyfry → E-15b, A… → E-15c z D-9, S… → E-15d z D-7, E… → E-16; klasę można też wybrać ręcznie. Kierunek do autostrady dostaje niebieskie pole, na tablicy autostradowej kierunek na drogę zwykłą – zielone.</div>`;
+    if (sim) h += `<div class="note">SIM Poznań (wg zdjęć tablic): każdy kierunek = sekcja oddzielona linią; strzałka w lewo / na wprost – kwadrat z lewej, w prawo – z prawej. Kolejność sekcji jak kolejność kierunków.</div>`;
+    else h += `<div class="note"><b>Nazwy:</b> <code>[Centrum]</code> – białe pole informacji lokalnej obok nazwy (sam <code>[…]</code> w wierszu – osobna tabliczka), <code>{PL D}</code> – wyróżniki państw przy przejściu granicznym (w osobnym wierszu – pod nazwą). Tabliczki (białe pole, niebieski napis, opcjonalny piktogram) dodajesz w zestawie przyciskiem „+ tabliczka”.<br><b>Zestawy:</b> kierunek może mieć kilka zestawów jeden pod drugim (np. autostrada w niebieskim polu, pod nią pozostałe miejscowości); każdy ma własne numery i pole. Kolejność zmieniasz strzałkami ↑↓.<br><b>Numery</b> w trybie auto: 1–2 cyfry → E-15a, 3–4 cyfry → E-15b, A… → E-15c z D-9, S… → E-15d z D-7, E… → E-16; klasę można też wybrać ręcznie. Kierunek do autostrady dostaje niebieskie pole, na tablicy autostradowej kierunek na drogę zwykłą – zielone.</div>`;
   }
   h += `<div class="btns"><button class="pri" data-wact="gen">⟳ Generuj znak</button><button data-wact="reset">Przykład</button></div>`;
   h += `<div class="note">Zmiany w kreatorze od razu przebudowują znak (ręczne poprawki elementów zostaną wtedy nadpisane – rób je na końcu).</div>`;
@@ -3174,6 +3383,57 @@ function wizGen(fit){
   genFromWiz(); selId = null; syncPlateUI(); buildProps(); refresh(); if (fit) fitView();
 }
 $('wiz').addEventListener('focusin', ()=>{ wizPushed = false; });
+/* ---------- okno wyboru rodzaju znaku: kafelki z podglądem domyślnego wzoru każdego znaku ---------- */
+const THUMBS = {};
+const TCATS = [['Tablice przeddrogowskazowe', k=>/^E1[ab]?$/.test(k)], ['Drogowskazy tablicowe', k=>/^E2[a-f]/.test(k)],
+  ['Drogowskazy strzałowe', k=>/^E(3|5|19a)$/.test(k)], ['Drogowskazy turystyczne', k=>/^E(7|8|9|10|11|12a?)$/.test(k)],
+  ['Tablice kierunkowe i szlaków drogowych', k=>/^E1[34]$/.test(k)], ['Tablice miejscowości i dzielnic', k=>/^E(17|18|21)/.test(k)],
+  ['Tablice węzłów', k=>/^E20/.test(k)], ['Miejskie systemy informacji (SIM)', k=>/^SIM/.test(k)], ['Znaki uzupełniające F', k=>/^F/.test(k)], ['Szlaki rowerowe R', k=>/^R/.test(k)], ['Inne', ()=>true]];
+function thumbOf(type){ // render domyślnego wzoru znaku poza bieżącym projektem (stan projektu przywracany)
+  if (THUMBS[type]) return THUMBS[type];
+  const keep = {S, WZ, nextId, selId, SH_ALIGN, INK_BLUE};
+  let url = '';
+  try {
+    WZ = wizDefault(type); genFromWiz(); invalidate();
+    const PR = plateRect(), k = Math.min(380/PR.w, 200/PR.h), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(PR.w*k)); c.height = Math.max(1, Math.round(PR.h*k));
+    const x = c.getContext('2d'); x.scale(k, k); x.translate(-PR.x, -PR.y); drawPlate(x, PR); for (const el of S.els) drawEl(x, el, PR);
+    url = c.toDataURL('image/png');
+  } catch(e){ console.warn('miniatura', type, e); }
+  finally { S = keep.S; WZ = keep.WZ; nextId = keep.nextId; selId = keep.selId; SH_ALIGN = keep.SH_ALIGN; INK_BLUE = keep.INK_BLUE; invalidate(); }
+  return THUMBS[type] = url;
+}
+function openTypePicker(){
+  if ($('tpick')) return;
+  const cur = WZ.type, used = new Set();
+  let h = `<div class="box"><div class="top"><b>Rodzaj znaku</b><input id="tpQ" placeholder="szukaj: kod lub opis, np. E-2, węzeł, rower, miejscowość…" autocomplete="off"><button id="tpX" title="Zamknij (Esc)">✕</button></div><div class="body">`;
+  for (const [cn, test] of TCATS){
+    const ks = Object.keys(WTYPES).filter(k=>!used.has(k) && test(k)); if (!ks.length) continue; ks.forEach(k=>used.add(k));
+    h += `<div class="cat"><h4>${cn}</h4><div class="grid">` + ks.map(k=>{ const [cd, ...ds] = WTYPES[k].n.split(' – ');
+      return `<div class="tile${k===cur?' cur':''}" data-tp="${k}" data-q="${esc((WTYPES[k].n + ' ' + k + ' ' + cn).toLowerCase())}"><div class="th">${THUMBS[k] ? `<img src="${THUMBS[k]}">` : '…'}</div><div class="cd">${esc(cd)}</div><div class="ds">${esc(ds.join(' – '))}</div></div>`; }).join('') + `</div></div>`;
+  }
+  h += `</div></div>`;
+  const ov = document.createElement('div'); ov.id = 'tpick'; ov.innerHTML = h; document.body.appendChild(ov);
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = e => { if (e.key==='Escape'){ e.preventDefault(); close(); } else if (e.key==='Enter'){ const t = ov.querySelector('.tile:not([hidden])'); if (t){ e.preventDefault(); pick(t.dataset.tp); } } };
+  const pick = k => { close(); const sel = $('wiz').querySelector('select[data-w="type"]'); if (k===WZ.type || !sel) return; sel.value = k; sel.dispatchEvent(new Event('change', {bubbles:true})); };
+  document.addEventListener('keydown', onKey, true);
+  ov.addEventListener('mousedown', e=>{ if (e.target===ov) close(); });
+  $('tpX').onclick = close;
+  ov.querySelectorAll('.tile').forEach(t=>t.addEventListener('click', ()=>pick(t.dataset.tp)));
+  $('tpQ').addEventListener('input', e=>{ const q = e.target.value.trim().toLowerCase().replace(/[-\s]+/g, '');
+    ov.querySelectorAll('.tile').forEach(t=>{ t.hidden = !!q && !t.dataset.q.replace(/[-\s]+/g, '').includes(q); });
+    ov.querySelectorAll('.cat').forEach(c=>{ c.hidden = !c.querySelector('.tile:not([hidden])'); }); });
+  $('tpQ').focus();
+  ov.querySelector('.tile.cur')?.scrollIntoView({block:'center'});
+  // miniatury liczone po kolei, bez blokowania okna
+  const todo = [...ov.querySelectorAll('.tile')].filter(t=>!THUMBS[t.dataset.tp]);
+  const step = () => { if (!document.body.contains(ov)) return; const t = todo.shift(); if (!t) return;
+    const u = thumbOf(t.dataset.tp); t.querySelector('.th').innerHTML = u ? `<img src="${u}">` : '—'; setTimeout(step, 0); };
+  setTimeout(step, 30);
+}
+$('wiz').addEventListener('mousedown', e=>{ const t = e.target.closest('select[data-w="type"]'); if (!t) return; e.preventDefault(); openTypePicker(); });
+$('wiz').addEventListener('keydown', e=>{ if (e.target.matches('select[data-w="type"]') && (e.key===' ' || e.key==='Enter' || (e.altKey && e.key==='ArrowDown'))){ e.preventDefault(); openTypePicker(); } });
 // wiersze E-13 / E-14 przechowywane w W.rows jako tekst „nazwa;km;nr” (wiersz węzła: „#numer;km”) – zgodność z zapisanymi projektami
 function rowsArr(W){ return wLines(W.rows).map(l=>l.split(';').map(x=>x.trim())); }
 function rowsSet(W, A){ W.rows = A.map(r=>{ const a = r.slice(0,3).map(x=>x||''); while (a.length>2 && !a[a.length-1]) a.pop(); return a.join(';'); }).join('\n'); }
@@ -3192,6 +3452,7 @@ function wizInput(t, commit){
     if (k==='fmt' || /^(sign|size|layout|rsym|a(U|L|R|LD|RD)|s(U|L|R|LD|RD))$/.test(k)) renderWiz();
     if (/^s(U|L|R|LD|RD)$/.test(k)) W['t'+k.slice(1)] = undefined;
     if (k==='sign') W.signTxt = undefined;
+    if (k==='sit'){ if (W.sit==='custom'){} else { sizeNorm(W); } renderWiz(); }
     if (k==='group'){ const T = WTYPES[W.type]; if (W.group==='W' && W.d<282) W.d = 282; if (W.group==='M' && W.d>132) W.d = 102; renderWiz(); }
   } else if (t.dataset.r){
     const [i,j,k] = t.dataset.r.split(':'), r = (W.exits[+i]||{}).rl?.[+j]; if (!r) return; r[k] = v;
@@ -3203,7 +3464,7 @@ function wizInput(t, commit){
   } else if (t.dataset.fa){
     const [i,k] = t.dataset.fa.split(':'), A = (W.farms||[])[+i]; if (!A) return;
     A[k] = (k==='dir' || k==='jn') ? Number(v) : v; if (k==='sign') A.txt = undefined;
-    if (k==='dir' || k==='sign') renderWiz();
+    if (k==='dir' || k==='sign' || (k==='pl' && commit)) renderWiz();
   } else if (t.dataset.ln){
     const [i,k] = t.dataset.ln.split(':'), ln = (W.lanes||[])[+i]; if (!ln) return; ln[k] = v; if (k==='v') renderWiz();
   } else if (t.dataset.rw){
