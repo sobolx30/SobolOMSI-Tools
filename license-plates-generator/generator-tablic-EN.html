@@ -1,0 +1,2430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licence plate number generator — Europe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#e7eaee;
+    --card:#ffffff;
+    --plate-white:#f7f7f2;
+    --ink:#16181c;
+    --steel:#6b7178;
+    --line:#d3d8de;
+    --eu-blue:#0a2a8c;
+    --eu-blue-hi:#1740c4;
+    --star:#ffcc00;
+    --ok:#1c7a3e;
+    --err:#b42318;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:"Inter",system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(120% 80% at 50% -10%, #f2f4f7 0%, var(--paper) 55%, #dde1e6 100%);
+    min-height:100vh;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:820px;margin:0 auto;padding:32px 20px 64px}
+
+  /* ---- header ---- */
+  header{margin-bottom:22px}
+  .eyebrow{
+    font-family:"Oswald",sans-serif;font-weight:500;letter-spacing:.28em;
+    text-transform:uppercase;font-size:12px;color:var(--steel);margin:0 0 6px
+  }
+  h1{
+    font-family:"Oswald",sans-serif;font-weight:700;letter-spacing:.01em;
+    font-size:clamp(28px,6vw,44px);line-height:1.02;margin:0 0 10px
+  }
+  .lede{color:var(--steel);max-width:60ch;margin:0;font-size:15px}
+
+  /* ---- tabs ---- */
+  .tabs{display:flex;flex-wrap:wrap;gap:2px 4px;margin:26px 0 0;border-bottom:2px solid var(--line)}
+  .tab{
+    appearance:none;border:0;background:none;cursor:pointer;
+    font-family:"Oswald",sans-serif;font-weight:600;letter-spacing:.1em;
+    text-transform:uppercase;font-size:13.5px;color:var(--steel);
+    padding:11px 14px;position:relative;transition:color .15s
+  }
+  .tab[aria-selected="true"]{color:var(--ink)}
+  .tab[aria-selected="true"]::after{
+    content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--eu-blue)
+  }
+  .tab:focus-visible{outline:2px solid var(--eu-blue);outline-offset:2px;border-radius:4px}
+
+  /* ---- panel ---- */
+  .panel{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:22px;margin-top:20px;box-shadow:0 1px 0 rgba(16,24,40,.02),0 10px 30px -18px rgba(16,24,40,.25)
+  }
+  .panel[hidden]{display:none}
+
+  .controls{display:grid;grid-template-columns:1fr 120px;gap:14px 16px;align-items:end}
+  @media(max-width:560px){.controls{grid-template-columns:1fr 1fr}}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field.full{grid-column:1 / -1}
+  label{font-size:12.5px;font-weight:600;color:var(--ink)}
+  label .hint{font-weight:400;color:var(--steel)}
+  input[type=text],input[type=number]{
+    font:inherit;font-size:15px;padding:11px 12px;border:1px solid var(--line);
+    border-radius:9px;background:#fff;color:var(--ink);width:100%;
+    text-transform:uppercase;letter-spacing:.04em
+  }
+  input[type=number]{text-transform:none;letter-spacing:normal}
+  input:focus{outline:2px solid var(--eu-blue);outline-offset:1px;border-color:var(--eu-blue)}
+  .err-msg{color:var(--err);font-size:12.5px;min-height:1em;margin-top:2px}
+
+  .actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+  .tworow{display:inline-flex;align-items:center;gap:7px;margin-left:auto;
+    font-family:"Inter",sans-serif;font-size:13px;color:var(--steel);cursor:pointer;user-select:none}
+  .tworow input{width:15px;height:15px;cursor:pointer;accent-color:#0a2a8c}
+  button.act{
+    appearance:none;cursor:pointer;font-family:"Oswald",sans-serif;font-weight:600;
+    letter-spacing:.08em;text-transform:uppercase;font-size:14px;
+    padding:12px 20px;border-radius:10px;border:1px solid transparent;transition:.15s
+  }
+  .primary{background:var(--eu-blue);color:#fff}
+  .primary:hover{background:var(--eu-blue-hi)}
+  .ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+  .ghost:hover{border-color:var(--steel)}
+  button.act:focus-visible{outline:2px solid var(--eu-blue);outline-offset:2px}
+  button.act:disabled{opacity:.45;cursor:default}
+  .copied{color:var(--ok);font-size:13px;align-self:center;font-weight:600;opacity:0;transition:opacity .2s}
+  .copied.show{opacity:1}
+
+  /* ---- output ---- */
+  .out-head{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 10px}
+  .out-head h2{font-family:"Oswald",sans-serif;font-weight:600;letter-spacing:.1em;
+    text-transform:uppercase;font-size:13px;color:var(--steel);margin:0}
+  .count-note{font-size:12.5px;color:var(--steel)}
+  textarea{
+    width:100%;min-height:180px;resize:vertical;font-family:"JetBrains Mono",ui-monospace,monospace;
+    font-size:14.5px;line-height:1.7;padding:14px 16px;border:1px solid var(--line);
+    border-radius:11px;background:#fbfbf9;color:var(--ink);white-space:pre
+  }
+  textarea:focus{outline:2px solid var(--eu-blue);outline-offset:1px}
+
+  /* ---- plate chips (signature) ---- */
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .plate{
+    display:inline-flex;align-items:stretch;height:38px;border-radius:6px;overflow:hidden;
+    border:1.5px solid #23262b;background:var(--plate-white);
+    box-shadow:0 1px 2px rgba(16,24,40,.18)
+  }
+  .plate .band{
+    background:linear-gradient(180deg,#123ad0,var(--eu-blue));
+    width:24px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+    padding:3px 0 2px;color:#fff
+  }
+  .plate .stars{font-size:7px;line-height:1;color:var(--star);letter-spacing:-1px}
+  .plate .cc{font-family:"Oswald",sans-serif;font-weight:600;font-size:10px;letter-spacing:.02em}
+  .plate .chars{
+    display:flex;align-items:center;padding:0 12px;
+    font-family:"Oswald",sans-serif;font-weight:600;font-size:20px;letter-spacing:.14em;color:#111
+  }
+  /* PRL — czarna tablica, białe znaki, bez euro-bandu */
+  .plate.prl{background:#141414;border-color:#000}
+  .plate.prl .chars{color:#f4f4ef;padding:0 14px}
+  /* NL — żółta tablica, czarne znaki */
+  .plate.nl{background:#f5c518;border-color:#2a2410}
+  .plate.nl .chars{color:#161616}
+  /* BE — białe tło, rubinowe znaki */
+  .plate.be .chars{color:#9d1f2e}
+  /* CH — pas bez gwiazd UE, czerwony (nie-UE) */
+  .plate.ch .band{background:#d52b1e;justify-content:center}
+  /* LU — żółta tablica (pas UE z „L”) */
+  .plate.lux{background:#f5c518;border-color:#2a2410}
+  .plate.lux .chars{color:#161616}
+  /* PL zabytkowe — żółta tablica (pas UE z „PL”) */
+  .plate.zab{background:#f5c518;border-color:#2a2410}
+  .plate.zab .chars{color:#161616}
+  /* PL flagowe — niebieski pas z polską flagą (biało-czerwoną) zamiast gwiazd */
+  .plate.plflag .plfl{display:inline-block;width:15px;height:9px;border:.5px solid rgba(0,0,0,.35);
+    background:linear-gradient(#ffffff 0 50%, #d4213d 50% 100%)}
+  /* UA — pas bez gwiazd UE, niebiesko-żółty (nie-UE) */
+  .plate.ua .band{background:linear-gradient(180deg,#0057b7 55%,#ffd700 55%);justify-content:flex-start;padding-top:5px}
+  .plate.ua .cc{color:#fff}
+  /* DK — czerwona ramka */
+  .plate.dk{border-color:#c8102e;box-shadow:inset 0 0 0 2px #c8102e}
+  /* HU · régi — wariant z flagą (przed 2004): pas w barwach Węgier zamiast gwiazd UE */
+  .plate.huflag .band{background:linear-gradient(180deg,#ce2939 0 33.3%,#fff 33.3% 66.6%,#477050 66.6% 100%);justify-content:center}
+  .plate.huflag .cc{color:#1c1c1c;background:rgba(255,255,255,.82);border-radius:2px;padding:0 2px}
+  /* nagłówek podkategorii wewnątrz panelu */
+  .subhead{
+    font-family:"Oswald",sans-serif;font-weight:600;letter-spacing:.07em;text-transform:uppercase;
+    font-size:12.5px;color:var(--steel);margin:26px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)
+  }
+  .subhead:first-child{margin-top:2px}
+  /* DE przejazdowe (Kurzzeitkennzeichen) — żółty pasek po prawej, bez eurobandu */
+  .plate.kurz{position:relative;padding-right:22px}
+  .plate.kurz .chars{padding-left:14px}
+  .plate.kurz .kurzband{
+    position:absolute;right:0;top:0;bottom:0;width:18px;background:#f5c518;
+    border-left:1px solid #cfa900;border-radius:0 4px 4px 0
+  }
+  /* Export (Ausfuhrkennzeichen) — czerwony pas po prawej */
+  .plate.deexp{position:relative;padding-right:22px}
+  .plate.deexp .chars{padding-left:14px}
+  .plate.deexp .deexpband{
+    position:absolute;right:0;top:0;bottom:0;width:18px;background:#d52b1e;
+    border-left:1px solid #a81f14;border-radius:0 4px 4px 0
+  }
+
+  /* ---- rules footnote ---- */
+  details{margin-top:26px;border-top:1px solid var(--line);padding-top:16px}
+  summary{cursor:pointer;font-family:"Oswald",sans-serif;font-weight:600;letter-spacing:.08em;
+    text-transform:uppercase;font-size:12.5px;color:var(--steel)}
+  summary:focus-visible{outline:2px solid var(--eu-blue);outline-offset:3px;border-radius:4px}
+  .rules{font-size:13.5px;color:#3a3f46;margin-top:12px}
+  .rules code{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:#eef0f3;
+    padding:1px 5px;border-radius:4px}
+  .rules ul{margin:8px 0;padding-left:18px}
+  .rules li{margin:3px 0}
+  footer{margin-top:34px;font-size:12px;color:var(--steel);text-align:center}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Generator · plain text</p>
+    <h1>Registration plates</h1>
+    <p class="lede">Random, structurally valid plate numbers from 27 European countries (34 variants) — current plus selected historic and special types.
+      Where the system uses them, regional codes come from real lists (districts, cantons, oblasts, counties…).
+      One plate per line, ready to copy or download. Optional two-row mode (<code>plate@top@bottom</code>).</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Country">
+    <button class="tab" id="tab-be" role="tab" aria-selected="false" aria-controls="panel-be">België</button>
+    <button class="tab" id="tab-cz" role="tab" aria-selected="false" aria-controls="panel-cz">Česko</button>
+    <button class="tab" id="tab-dk" role="tab" aria-selected="false" aria-controls="panel-dk">Danmark</button>
+    <button class="tab" id="tab-de" role="tab" aria-selected="false" aria-controls="panel-de">Deutschland</button>
+    <button class="tab" id="tab-din" role="tab" aria-selected="false" aria-controls="panel-din">Deutschland · DIN</button>
+    <button class="tab" id="tab-dexp" role="tab" aria-selected="false" aria-controls="panel-dexp">Deutschland · Export</button>
+    <button class="tab" id="tab-dex" role="tab" aria-selected="false" aria-controls="panel-dex">Deutschland · Kurzzeit</button>
+    <button class="tab" id="tab-ee" role="tab" aria-selected="false" aria-controls="panel-ee">Eesti</button>
+    <button class="tab" id="tab-gr" role="tab" aria-selected="false" aria-controls="panel-gr">Elláda</button>
+    <button class="tab" id="tab-es" role="tab" aria-selected="false" aria-controls="panel-es">España</button>
+    <button class="tab" id="tab-fr" role="tab" aria-selected="false" aria-controls="panel-fr">France</button>
+    <button class="tab" id="tab-fni" role="tab" aria-selected="false" aria-controls="panel-fni">France · FNI</button>
+    <button class="tab" id="tab-hr" role="tab" aria-selected="false" aria-controls="panel-hr">Hrvatska</button>
+    <button class="tab" id="tab-it" role="tab" aria-selected="false" aria-controls="panel-it">Italia</button>
+    <button class="tab" id="tab-lv" role="tab" aria-selected="false" aria-controls="panel-lv">Latvija</button>
+    <button class="tab" id="tab-lt" role="tab" aria-selected="false" aria-controls="panel-lt">Lietuva</button>
+    <button class="tab" id="tab-lu" role="tab" aria-selected="false" aria-controls="panel-lu">Luxembourg</button>
+    <button class="tab" id="tab-hu" role="tab" aria-selected="false" aria-controls="panel-hu">Magyarország</button>
+    <button class="tab" id="tab-huo" role="tab" aria-selected="false" aria-controls="panel-huo">Magyarország · régi</button>
+    <button class="tab" id="tab-nl" role="tab" aria-selected="false" aria-controls="panel-nl">Nederland</button>
+    <button class="tab" id="tab-no" role="tab" aria-selected="false" aria-controls="panel-no">Norge</button>
+    <button class="tab" id="tab-at" role="tab" aria-selected="false" aria-controls="panel-at">Österreich</button>
+    <button class="tab" id="tab-pl" role="tab" aria-selected="true"  aria-controls="panel-pl">Polska</button>
+    <button class="tab" id="tab-prl" role="tab" aria-selected="false" aria-controls="panel-prl">Polska · PRL</button>
+    <button class="tab" id="tab-zab" role="tab" aria-selected="false" aria-controls="panel-zab">Polska · vintage</button>
+    <button class="tab" id="tab-pt" role="tab" aria-selected="false" aria-controls="panel-pt">Portugal</button>
+    <button class="tab" id="tab-ro" role="tab" aria-selected="false" aria-controls="panel-ro">România</button>
+    <button class="tab" id="tab-ch" role="tab" aria-selected="false" aria-controls="panel-ch">Schweiz</button>
+    <button class="tab" id="tab-sk" role="tab" aria-selected="false" aria-controls="panel-sk">Slovensko</button>
+    <button class="tab" id="tab-rs" role="tab" aria-selected="false" aria-controls="panel-rs">Srbija</button>
+    <button class="tab" id="tab-fi" role="tab" aria-selected="false" aria-controls="panel-fi">Suomi</button>
+    <button class="tab" id="tab-se" role="tab" aria-selected="false" aria-controls="panel-se">Sverige</button>
+    <button class="tab" id="tab-ua" role="tab" aria-selected="false" aria-controls="panel-ua">Ukraina</button>
+    <button class="tab" id="tab-uk" role="tab" aria-selected="false" aria-controls="panel-uk">United Kingdom</button>
+  </div>
+
+  <!-- ===================== POLSKA ===================== -->
+  <section class="panel" id="panel-pl" role="tabpanel" aria-labelledby="tab-pl">
+
+    <h3 class="subhead">Flag plates (2000–2006)</h3>
+    <div class="controls">
+      <div class="field full">
+        <label for="plf-pref">Regional code <span class="hint">— county from the list (2–3 letters). Empty = random from the list.</span></label>
+        <input type="text" id="plf-pref" placeholder="e.g. WA, KR, PZS" maxlength="3" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="plf-err"></div>
+      </div>
+      <div class="field"><label for="plf-count">How many</label><input type="number" id="plf-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="plf-gen">Generate</button><button class="act ghost" id="plf-copy">Copy</button>
+      <button class="act ghost" id="plf-dl">Download .txt</button><span class="copied" id="plf-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="plf-note"></span></div>
+    <textarea id="plf-out" readonly aria-label="Generated plates (Polska flag)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="plf-chips" data-cc="PL" data-style="plflag" aria-hidden="true"></div>
+
+    <h3 class="subhead">EU plates (since 2006)</h3>
+    <div class="controls">
+      <div class="field full">
+        <label for="pl-pref">Regional code <span class="hint">— county from the list (2–3 letters). Empty = random from the list.</span></label>
+        <input type="text" id="pl-pref" placeholder="e.g. WA, KR, PZS" maxlength="3" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="pl-err"></div>
+      </div>
+      <div class="field"><label for="pl-count">How many</label><input type="number" id="pl-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="pl-gen">Generate</button><button class="act ghost" id="pl-copy">Copy</button>
+      <button class="act ghost" id="pl-dl">Download .txt</button><span class="copied" id="pl-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="pl-note"></span></div>
+    <textarea id="pl-out" readonly aria-label="Generated plates (Polska EU)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="pl-chips" data-cc="PL" aria-hidden="true"></div>
+
+    <details><summary>Flag / EU distinction</summary><div class="rules"><ul>
+      <li>Only the district codes from the supplied list (402 counties). Format and letters as on standard plates.</li>
+      <li><strong>Flag (2000–2006)</strong>: from the start of the sequence (3-letter from <code>A001</code>, 2-letter from <code>00001</code>) up to each county's boundary <code>a</code> — a strip with the Polish flag instead of stars.</li>
+      <li><strong>EU (since 2006)</strong>: from boundary <code>a</code> to the highest issued number <code>b</code> — euroband with stars.</li>
+      <li>Without flag plates (DX, KK, PY) — EU only. Where the boundary is uncertain (PKO, POZ, SRS, STY, SZA) the midpoint of the range is used.</li>
+    </ul></div></details>
+  </section>
+
+  <!-- ===================== DEUTSCHLAND ===================== -->
+  <section class="panel" id="panel-de" role="tabpanel" aria-labelledby="tab-de" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="de-pref">Unterscheidungszeichen <span class="hint">— city code, 1–3 letters. Empty = random.</span></label>
+        <input type="text" id="de-pref" placeholder="z. B. M, HH, FFB" maxlength="3" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="de-err"></div>
+      </div>
+      <div class="field">
+        <label for="de-count">Anzahl</label>
+        <input type="number" id="de-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="de-gen">Generieren</button>
+      <button class="act ghost"   id="de-copy">Kopieren</button>
+      <button class="act ghost"   id="de-dl">.txt laden</button>
+      <span class="copied" id="de-copied">Kopiert</span>
+    </div>
+    <div class="actions" style="margin-top:2px">
+      <label class="tworow" style="margin-left:0"><input type="checkbox" id="de-h"> Historic (H)</label>
+      <label class="tworow" style="margin-left:0"><input type="checkbox" id="de-e"> Electric (E)</label>
+    </div>
+
+    <div class="out-head">
+      <h2>Ergebnis</h2><span class="count-note" id="de-note"></span>
+    </div>
+    <textarea id="de-out" readonly aria-label="Generierte Kennzeichen (Deutschland)" placeholder="„Generieren“ klicken…"></textarea>
+    <div class="chips" id="de-chips" data-cc="D" aria-hidden="true"></div>
+
+    <details>
+      <summary>Rules (FZV)</summary>
+      <div class="rules">
+        <ul>
+          <li>Discriminator (Unterscheidungszeichen): 1–3 letters (registration district).</li>
+          <li>Number (Erkennungsnummer): 1–2 letters + 1–4 digits, no leading zero (1–9999).</li>
+          <li>At most <strong>8 characters</strong> total; with a 3-letter code, max 5 in the number.</li>
+          <li>No umlauts (Ä Ö Ü).</li>
+          <li>Nationwide-banned letter combinations: <code>AH HJ KZ NS SA SD SS</code> — filtered out.</li>
+          <li>Number codes avoided on moral grounds (e.g. 18, 28, 88) — also filtered out.</li>
+        </ul>
+        <p style="color:var(--steel)">Regular euro plates only — no seasonal, short-term, authority or H plates.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== PRL (czarne) ===================== -->
+  <section class="panel" id="panel-prl" role="tabpanel" aria-labelledby="tab-prl" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="prl-pref">Regional code <span class="hint">— 3 letters (2 = voivodeship, 3rd = series). You may enter 2 letters — the third is random. Empty = random.</span></label>
+        <input type="text" id="prl-pref" placeholder="np. WA, KRK, GDU" maxlength="3" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="prl-err"></div>
+      </div>
+      <div class="field">
+        <label for="prl-count">How many</label>
+        <input type="number" id="prl-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="prl-gen">Generate</button>
+      <button class="act ghost"   id="prl-copy">Copy</button>
+      <button class="act ghost"   id="prl-dl">Download .txt</button>
+      <span class="copied" id="prl-copied">Copied</span>
+    </div>
+
+    <div class="out-head">
+      <h2>Result</h2><span class="count-note" id="prl-note"></span>
+    </div>
+    <textarea id="prl-out" readonly aria-label="Generated plates (PRL)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="prl-chips" data-style="prl" aria-hidden="true"></div>
+
+    <details>
+      <summary>Rules (1976 pattern, MK decree of 15 Mar 1976)</summary>
+      <div class="rules">
+        <ul>
+          <li>Black plates with white characters, issued 1 Jul 1976 – 1 May 2000 (still valid).</li>
+          <li>Layout for private vehicles: <code>3 letters + 4 digits</code>, e.g. <code>WAU 1234</code>.</li>
+          <li>First 2 letters = voivodeship (one of 49), 3rd letter = series; digits <code>0001–9999</code>.</li>
+          <li>Letters from a 25-character set — <em>without Q</em>.</li>
+        </ul>
+        <p style="color:var(--steel)">The random discriminator uses authentic voivodeship codes from 1976–2000; the third letter and number are random, so a given plate need not have really existed. The state variant (last digit replaced by a letter) and the 1996–2000 scheme (3 letters + 3 digits + letter) are not included.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== NEDERLAND ===================== -->
+  <section class="panel" id="panel-nl" role="tabpanel" aria-labelledby="tab-nl" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label>Regional code <span class="hint">— Dutch plates are national (sidecode), no region code. Nothing to enter.</span></label>
+      </div>
+      <div class="field">
+        <label for="nl-count">How many</label>
+        <input type="number" id="nl-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="nl-gen">Generate</button>
+      <button class="act ghost" id="nl-copy">Copy</button>
+      <button class="act ghost" id="nl-dl">Download .txt</button>
+      <span class="copied" id="nl-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="nl-note"></span></div>
+    <textarea id="nl-out" readonly aria-label="Generated plates (Nederland)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="nl-chips" data-cc="NL" data-style="nl" aria-hidden="true"></div>
+    <details><summary>Rules (RDW)</summary><div class="rules">
+      <ul>
+        <li>Current-series format (sidecode 11, since 4 Jun 2024): <code>LLL-DD-L</code>, e.g. <code>PDA-01-D</code>. A few earlier series still on the road are generated too.</li>
+        <li>No vowels and no <code>Y</code> (to avoid forming words); no <code>C</code> or <code>Q</code> (confusable with 0).</li>
+        <li>Undesirable combinations filtered out (parties, profanity): GVD, KKK, NSB, PVV, SS, TBS…</li>
+        <li>The Dutch number doesn’t encode a region — it’s assigned sequentially nationwide.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== SVERIGE ===================== -->
+  <section class="panel" id="panel-se" role="tabpanel" aria-labelledby="tab-se" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label>Regional code <span class="hint">— Swedish plates are national, no region code. Nothing to enter.</span></label>
+      </div>
+      <div class="field">
+        <label for="se-count">How many</label>
+        <input type="number" id="se-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="se-gen">Generate</button>
+      <button class="act ghost" id="se-copy">Copy</button>
+      <button class="act ghost" id="se-dl">Download .txt</button>
+      <span class="copied" id="se-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="se-note"></span></div>
+    <textarea id="se-out" readonly aria-label="Generated plates (Sverige)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="se-chips" data-cc="S" aria-hidden="true"></div>
+    <details><summary>Rules (Transportstyrelsen)</summary><div class="rules">
+      <ul>
+        <li>Format: <code>LLL DDD</code> or (since 2019) <code>LLL DDX</code>, where X is a digit or a letter, e.g. <code>ABC 123</code>, <code>ABC 12A</code>.</li>
+        <li>No letters <code>I, Q, V</code> (nor Å, Ä, Ö). The last letter also can’t be <code>O</code>.</li>
+        <li>Offensive/political combinations filtered out (APA, FEL, SEX, USA, NRP…).</li>
+        <li>The Swedish number doesn’t encode a region.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== NORGE ===================== -->
+  <section class="panel" id="panel-no" role="tabpanel" aria-labelledby="tab-no" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="no-pref">Regional code <span class="hint">— 2-letter district code (trafikkstasjon). Empty = random real code.</span></label>
+        <input type="text" id="no-pref" placeholder="np. DA (Oslo), SR (Bergen)" maxlength="2" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="no-err"></div>
+      </div>
+      <div class="field">
+        <label for="no-count">How many</label>
+        <input type="number" id="no-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="no-gen">Generate</button>
+      <button class="act ghost" id="no-copy">Copy</button>
+      <button class="act ghost" id="no-dl">Download .txt</button>
+      <span class="copied" id="no-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="no-note"></span></div>
+    <textarea id="no-out" readonly aria-label="Generated plates (Norge)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="no-chips" data-cc="N" aria-hidden="true"></div>
+    <details><summary>Rules (Statens vegvesen)</summary><div class="rules">
+      <ul>
+        <li>Format: <code>LL DDDDD</code> (2 letters + 5 digits, 10000–99999), e.g. <code>DA 12345</code>.</li>
+        <li>The two letters are the registration-district code — drawn from a real code list.</li>
+        <li>The letters <code>G, I, M, O, Q, W</code> (and Æ, Ø, Å) aren’t used.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== ÖSTERREICH ===================== -->
+  <section class="panel" id="panel-at" role="tabpanel" aria-labelledby="tab-at" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="at-pref">Regional code <span class="hint">— district (Bezirk) code: 1 letter for state capitals, 2 for the rest. Empty = random real code.</span></label>
+        <input type="text" id="at-pref" placeholder="np. W (Wien), GU, SL" maxlength="2" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="at-err"></div>
+      </div>
+      <div class="field">
+        <label for="at-count">How many</label>
+        <input type="number" id="at-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="at-gen">Generate</button>
+      <button class="act ghost" id="at-copy">Copy</button>
+      <button class="act ghost" id="at-dl">Download .txt</button>
+      <span class="copied" id="at-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="at-note"></span></div>
+    <textarea id="at-out" readonly aria-label="Generated plates (Österreich)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="at-chips" data-cc="A" aria-hidden="true"></div>
+    <details><summary>Rules (KFG)</summary><div class="rules">
+      <ul>
+        <li>Standard plate format: <code>code + digits + letters</code> (number first, then letters), e.g. <code>W 12345 A</code>, <code>GU 123 AB</code>.</li>
+        <li>In place of the first space (the Bundesland coat of arms) a lowercase state letter is inserted — the font renders it as the arms: <code>a</code>=Wien, <code>b</code>=Oberösterreich, <code>c</code>=Niederösterreich, <code>d</code>=Burgenland, <code>e</code>=Kärnten, <code>f</code>=Salzburg, <code>g</code>=Steiermark, <code>h</code>=Tirol, <code>i</code>=Vorarlberg. E.g. <code>Wa12345 A</code>, <code>GUg123 AB</code>.</li>
+        <li>District code from a real list. Sequence: at least 1 digit and 1 letter; up to 5 characters in districts, 6 in state capitals.</li>
+        <li>The letter <code>Q</code> is excluded; the number can’t start with 0.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== BELGIË ===================== -->
+  <section class="panel" id="panel-be" role="tabpanel" aria-labelledby="tab-be" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label>Regional code <span class="hint">— Belgian plates are tied to the person, no region code. Nothing to enter.</span></label>
+      </div>
+      <div class="field">
+        <label for="be-count">How many</label>
+        <input type="number" id="be-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="be-gen">Generate</button>
+      <button class="act ghost" id="be-copy">Copy</button>
+      <button class="act ghost" id="be-dl">Download .txt</button>
+      <span class="copied" id="be-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="be-note"></span></div>
+    <textarea id="be-out" readonly aria-label="Generated plates (België)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="be-chips" data-cc="B" data-style="be" aria-hidden="true"></div>
+    <details><summary>Rules (DIV)</summary><div class="rules">
+      <ul>
+        <li>Format: <code>D-LLL-DDD</code> (ruby-red characters), e.g. <code>2-ABC-345</code>. The current series starts with 2 (older with 1).</li>
+        <li>No letters <code>I, O, Q, W</code> (confusable with digits / reserved).</li>
+        <li>The Belgian number doesn’t encode a region — it’s tied to the owner.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== ČESKO ===================== -->
+  <section class="panel" id="panel-cz" role="tabpanel" aria-labelledby="tab-cz" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="cz-pref">Regional code <span class="hint">— 1 region (kraj) letter, e.g. A=Praha, B=Brno. Empty = random real code.</span></label>
+        <input type="text" id="cz-pref" placeholder="np. A, S, B, T" maxlength="1" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="cz-err"></div>
+      </div>
+      <div class="field">
+        <label for="cz-count">How many</label>
+        <input type="number" id="cz-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="cz-gen">Generate</button>
+      <button class="act ghost" id="cz-copy">Copy</button>
+      <button class="act ghost" id="cz-dl">Download .txt</button>
+      <span class="copied" id="cz-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="cz-note"></span></div>
+    <textarea id="cz-out" readonly aria-label="Generated plates (Česko)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="cz-chips" data-cc="CZ" aria-hidden="true"></div>
+    <details><summary>Rules (2001 system)</summary><div class="rules">
+      <ul>
+        <li>Format: <code>1A2 3456</code> — series digit (1–9), region letter, digit, space and 4 digits (0001–9999).</li>
+        <li>Second position = region (kraj) letter: A, S, C, P, K, U, L, H, E, J, B, M, T, Z. Drawn from this real list.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== DANMARK ===================== -->
+  <section class="panel" id="panel-dk" role="tabpanel" aria-labelledby="tab-dk" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label>Regional code <span class="hint">— Danish plates are national (sequential), no region code. Nothing to enter.</span></label>
+      </div>
+      <div class="field">
+        <label for="dk-count">How many</label>
+        <input type="number" id="dk-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="dk-gen">Generate</button>
+      <button class="act ghost" id="dk-copy">Copy</button>
+      <button class="act ghost" id="dk-dl">Download .txt</button>
+      <span class="copied" id="dk-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="dk-note"></span></div>
+    <textarea id="dk-out" readonly aria-label="Generated plates (Danmark)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="dk-chips" data-cc="DK" data-style="dk" aria-hidden="true"></div>
+    <details><summary>Rules (Motorstyrelsen)</summary><div class="rules">
+      <ul>
+        <li>Format: <code>LL DD DDD</code> (2 letters + 5 digits), e.g. <code>AB 12 345</code>. White background, black characters, red border.</li>
+        <li>Since 2012 the combination is purely sequential — the letters don’t encode a region.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== FRANCE ===================== -->
+  <section class="panel" id="panel-fr" role="tabpanel" aria-labelledby="tab-fr" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label>Regional code <span class="hint">— French (SIV) plates are national. The department number on the right is chosen by the owner — no registration meaning.</span></label>
+      </div>
+      <div class="field">
+        <label for="fr-count">How many</label>
+        <input type="number" id="fr-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="fr-gen">Generate</button>
+      <button class="act ghost" id="fr-copy">Copy</button>
+      <button class="act ghost" id="fr-dl">Download .txt</button>
+      <span class="copied" id="fr-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="fr-note"></span></div>
+    <textarea id="fr-out" readonly aria-label="Generated plates (France)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="fr-chips" data-cc="F" aria-hidden="true"></div>
+    <details><summary>Rules (SIV, since 2009)</summary><div class="rules">
+      <ul>
+        <li>Format: <code>LL-DDD-LL</code>, e.g. <code>AB-123-CD</code>. Sequential nationwide numbering.</li>
+        <li>No letters <code>I, O, U</code>. <code>SS</code> and <code>WW</code> excluded (WW = temporary plates), plus offensive combinations.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== UNITED KINGDOM ===================== -->
+  <section class="panel" id="panel-uk" role="tabpanel" aria-labelledby="tab-uk" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="uk-pref">Regional code <span class="hint">— 2-letter “memory tag” (DVLA region), e.g. LA=London, MA=Manchester. Empty = random real.</span></label>
+        <input type="text" id="uk-pref" placeholder="np. LA, MA, SA, YB" maxlength="2" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="uk-err"></div>
+      </div>
+      <div class="field">
+        <label for="uk-yr-from">Year from</label>
+        <input type="number" id="uk-yr-from" placeholder="2002" min="1983" max="2050" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="uk-yr-to">Year to</label>
+        <input type="number" id="uk-yr-to" placeholder="2026" min="1983" max="2050" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="uk-count">How many</label>
+        <input type="number" id="uk-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="uk-gen">Generate</button>
+      <button class="act ghost" id="uk-copy">Copy</button>
+      <button class="act ghost" id="uk-dl">Download .txt</button>
+      <span class="copied" id="uk-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="uk-note"></span></div>
+    <textarea id="uk-out" readonly aria-label="Generated plates (United Kingdom)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="uk-chips" data-cc="UK" aria-hidden="true"></div>
+    <details><summary>Rules (DVLA, since Sep 2001)</summary><div class="rules">
+      <ul>
+        <li>Format: <code>LLDD LLL</code>, e.g. <code>AB12 CDE</code>.</li>
+        <li>First 2 letters = real DVLA region (first letter = area; drawn from a real list).</li>
+        <li>2 digits = age identifier: March = year (26), September = year+50 (75). Randomised from real 2002–2026 values.</li>
+        <li>Last 3 letters random; no <code>I</code> or <code>Q</code>. The region code never uses I, Q, Z.</li>
+        <li>The year-range field (from–to) picks the age identifier: <strong>1983–2001</strong> → prefix system (year letter first, <code>A123 BCD</code>), <strong>2001+</strong> → current (2 digits). Empty = 2002–2026.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== DE PRZEJAZDOWE (Kurzzeit) ===================== -->
+  <section class="panel" id="panel-dex" role="tabpanel" aria-labelledby="tab-dex" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="dex-pref">City code <span class="hint">— real German code (Unterscheidungszeichen). Empty = random.</span></label>
+        <input type="text" id="dex-pref" placeholder="np. B, M, BOR, WAF" maxlength="3" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="dex-err"></div>
+      </div>
+      <div class="field">
+        <label for="dex-count">How many</label>
+        <input type="number" id="dex-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="dex-gen">Generate</button>
+      <button class="act ghost" id="dex-copy">Copy</button>
+      <button class="act ghost" id="dex-dl">Download .txt</button>
+      <span class="copied" id="dex-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="dex-note"></span></div>
+    <textarea id="dex-out" readonly aria-label="Generated plates (DE przejazdowe)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="dex-chips" data-cc="D" data-style="kurz" aria-hidden="true"></div>
+    <details><summary>Rules (Kurzzeitkennzeichen, §16a FZV)</summary><div class="rules">
+      <ul>
+        <li>Short-term / transit plate (“yellow”, 5-day) — white with a <strong>yellow strip on the right</strong>, no blue euroband.</li>
+        <li>Format: <code>code digits</code>, e.g. <code>B 04231</code>, <code>WAF 03517</code>. City code from a real list.</li>
+        <li>The number (Erkennungsnummer) is <strong>digits only</strong> and <strong>always starts with 03 or 04</strong>. Up to 8 characters total.</li>
+        <li>Generated without a date — just the number. (On a real plate the yellow strip carries the expiry date.)</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== DE HISTORYCZNE (H) ===================== -->
+
+  <!-- ===================== SLOVENSKO ===================== -->
+  <section class="panel" id="panel-sk" role="tabpanel" aria-labelledby="tab-sk" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="sk-pref">Regional code <span class="hint">— 2-letter district (okres) code, e.g. BA=Bratislava, KE=Košice. Empty = random real.</span></label>
+        <input type="text" id="sk-pref" placeholder="np. BA, KE, ZA, NR" maxlength="2" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="sk-err"></div>
+      </div>
+      <div class="field">
+        <label for="sk-count">How many</label>
+        <input type="number" id="sk-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="sk-gen">Generate</button>
+      <button class="act ghost" id="sk-copy">Copy</button>
+      <button class="act ghost" id="sk-dl">Download .txt</button>
+      <span class="copied" id="sk-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="sk-note"></span></div>
+    <textarea id="sk-out" readonly aria-label="Generated plates (Slovensko)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="sk-chips" data-cc="SK" aria-hidden="true"></div>
+    <details><summary>Rules (EČV)</summary><div class="rules">
+      <ul>
+        <li>Format: <code>LL DDDLL</code> (2 district letters + 3 digits + 2 letters, no space before the letters), e.g. <code>BA 123AB</code>.</li>
+        <li>First 2 letters = real district code (mandatory until 2022; drawn from a real list).</li>
+        <li>No letters <code>Q, W</code> or Slovak diacritics. Digits 001–999.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== LIETUVA ===================== -->
+  <section class="panel" id="panel-lt" role="tabpanel" aria-labelledby="tab-lt" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label>Regional code <span class="hint">— since 2004 Lithuanian plates are national (sequential), no region code. Nothing to enter.</span></label>
+      </div>
+      <div class="field">
+        <label for="lt-count">How many</label>
+        <input type="number" id="lt-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="lt-gen">Generate</button>
+      <button class="act ghost" id="lt-copy">Copy</button>
+      <button class="act ghost" id="lt-dl">Download .txt</button>
+      <span class="copied" id="lt-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="lt-note"></span></div>
+    <textarea id="lt-out" readonly aria-label="Generated plates (Lietuva)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="lt-chips" data-cc="LT" aria-hidden="true"></div>
+    <details><summary>Rules (Regitra)</summary><div class="rules">
+      <ul>
+        <li>Format: <code>LLL DDD</code> (3 letters + 3 digits), e.g. <code>ABC 123</code>.</li>
+        <li>No letters <code>Q, W, X</code>. Since 2004 the middle letter no longer denotes a region.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== MAGYARORSZÁG ===================== -->
+  <section class="panel" id="panel-hu" role="tabpanel" aria-labelledby="tab-hu" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label>Regional code <span class="hint">— Hungarian plates are national, no region code. Nothing to enter.</span></label>
+      </div>
+      <div class="field">
+        <label for="hu-count">How many</label>
+        <input type="number" id="hu-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="hu-gen">Generate</button>
+      <button class="act ghost" id="hu-copy">Copy</button>
+      <button class="act ghost" id="hu-dl">Download .txt</button>
+      <span class="copied" id="hu-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="hu-note"></span></div>
+    <textarea id="hu-out" readonly aria-label="Generated plates (Magyarország)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="hu-chips" data-cc="H" aria-hidden="true"></div>
+    <details><summary>Rules (system since Jul 2022)</summary><div class="rules">
+      <ul>
+        <li>Format: <code>LL LL-DDD</code> (4 letters + 3 digits), e.g. <code>AE KT-214</code>. Coat of arms between the letter pairs, hyphen before the digits.</li>
+        <li>Rule: <strong>the first two letters are either two vowels or two consonants</strong>.</li>
+        <li>The combination doesn’t encode a region.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== MAGYARORSZÁG · régi ===================== -->
+  <section class="panel" id="panel-huo" role="tabpanel" aria-labelledby="tab-huo" hidden>
+
+    <h3 class="subhead">With euroband (2004–2022)</h3>
+    <div class="controls">
+      <div class="field full"><label>Regional code <span class="hint">— national, no region code. Nothing to enter.</span></label></div>
+      <div class="field"><label for="huo-count">How many</label><input type="number" id="huo-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="huo-gen">Generate</button><button class="act ghost" id="huo-copy">Copy</button>
+      <button class="act ghost" id="huo-dl">Download .txt</button><span class="copied" id="huo-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="huo-note"></span></div>
+    <textarea id="huo-out" readonly aria-label="Generated plates (Magyarország régi, euroband)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="huo-chips" data-cc="H" aria-hidden="true"></div>
+
+    <h3 class="subhead">With flag (before 2004)</h3>
+    <div class="controls">
+      <div class="field full"><label>Regional code <span class="hint">— older variant from before EU accession, with the Hungarian flag instead of the euroband.</span></label></div>
+      <div class="field"><label for="huf-count">How many</label><input type="number" id="huf-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="huf-gen">Generate</button><button class="act ghost" id="huf-copy">Copy</button>
+      <button class="act ghost" id="huf-dl">Download .txt</button><span class="copied" id="huf-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="huf-note"></span></div>
+    <textarea id="huf-out" readonly aria-label="Generated plates (Magyarország régi, flaga)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="huf-chips" data-cc="H" data-style="huflag" aria-hidden="true"></div>
+
+    <details><summary>Rules (1990–2022 system)</summary><div class="rules">
+      <ul>
+        <li>Format: <code>LLL-DDD</code> (3 letters + 3 digits). Numbers ran sequentially from <code>AAA-001</code>.</li>
+        <li>Letter rules: the first letter can’t be <code>O</code>; <code>Q</code> never appears; the last letter can’t be <code>O</code> or <code>I</code> (from combinations after <code>AC</code>).</li>
+        <li><strong>With flag</strong>: everything before <code>JDA-001</code> (plates from before EU accession, 1 May 2004).</li>
+        <li><strong>With euroband</strong>: from <code>JDA-001</code> onward. The last in the old format is <code>THW-647</code> — then (1 Jul 2022) the 4-letter + 3-digit format arrived.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== ROMÂNIA ===================== -->
+  <section class="panel" id="panel-ro" role="tabpanel" aria-labelledby="tab-ro" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="ro-pref">Regional code <span class="hint">— county code (2 letters), e.g. CJ=Cluj, TM=Timiș, or B for Bucharest. Empty = random real.</span></label>
+        <input type="text" id="ro-pref" placeholder="np. CJ, TM, IS, B" maxlength="2" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="ro-err"></div>
+      </div>
+      <div class="field">
+        <label for="ro-count">How many</label>
+        <input type="number" id="ro-count" value="20" min="1" max="2000">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="ro-gen">Generate</button>
+      <button class="act ghost" id="ro-copy">Copy</button>
+      <button class="act ghost" id="ro-dl">Download .txt</button>
+      <span class="copied" id="ro-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="ro-note"></span></div>
+    <textarea id="ro-out" readonly aria-label="Generated plates (România)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="ro-chips" data-cc="RO" aria-hidden="true"></div>
+    <details><summary>Rules</summary><div class="rules">
+      <ul>
+        <li>Format: <code>LL DD LLL</code> (county + 2 digits + 3 letters), e.g. <code>CJ 12 ABC</code>. Bucharest: <code>B DD/DDD LLL</code>, e.g. <code>B 123 ABC</code>.</li>
+        <li>County code from a real list (41 counties + B). Offensive/political combinations filtered out.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== ESPAÑA ===================== -->
+  <section class="panel" id="panel-es" role="tabpanel" aria-labelledby="tab-es" hidden>
+    <div class="controls">
+      <div class="field full"><label>Regional code <span class="hint">— Spanish plates are national (since 2000), no province code. Nothing to enter.</span></label></div>
+      <div class="field"><label for="es-count">How many</label><input type="number" id="es-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="es-gen">Generate</button><button class="act ghost" id="es-copy">Copy</button>
+      <button class="act ghost" id="es-dl">Download .txt</button><span class="copied" id="es-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="es-note"></span></div>
+    <textarea id="es-out" readonly aria-label="Generated plates (España)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="es-chips" data-cc="E" aria-hidden="true"></div>
+    <details><summary>Rules (DGT, since Sep 2000)</summary><div class="rules"><ul>
+      <li>Format: <code>DDDD LLL</code> (4 digits + 3 letters), e.g. <code>1234 BCD</code>.</li>
+      <li>Consonants only — no vowels, <code>Ñ</code> or <code>Q</code> (20 letters). National numbering, no province.</li>
+    </ul></div></details>
+  </section>
+
+  <!-- ===================== ITALIA ===================== -->
+  <section class="panel" id="panel-it" role="tabpanel" aria-labelledby="tab-it" hidden>
+    <div class="controls">
+      <div class="field full"><label>Regional code <span class="hint">— Italian plates are national (since 1994), no province code. Nothing to enter.</span></label></div>
+      <div class="field"><label for="it-count">How many</label><input type="number" id="it-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="it-gen">Generate</button><button class="act ghost" id="it-copy">Copy</button>
+      <button class="act ghost" id="it-dl">Download .txt</button><span class="copied" id="it-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="it-note"></span></div>
+    <textarea id="it-out" readonly aria-label="Generated plates (Italia)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="it-chips" data-cc="I" aria-hidden="true"></div>
+    <details><summary>Rules (since 1994)</summary><div class="rules"><ul>
+      <li>Format: <code>LL DDDLL</code> (2 letters + 3 digits + 2 letters, no space before the letters), e.g. <code>AB 123CD</code>.</li>
+      <li>The series (first 2 letters) grows sequentially from <code>AA</code>; capped at <code>HF</code> inclusive (current range). The counter skips <code>I, O, Q, U</code>.</li>
+      <li>No letters <code>I, O, Q, U</code> (confusable with 1, 0, V). A province may be shown on the side but doesn’t encode the registration.</li>
+    </ul></div></details>
+  </section>
+
+  <!-- ===================== SCHWEIZ ===================== -->
+  <section class="panel" id="panel-ch" role="tabpanel" aria-labelledby="tab-ch" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="ch-pref">Regional code <span class="hint">— 2-letter canton code (e.g. ZH, BE, TI). Empty = random real.</span></label>
+        <input type="text" id="ch-pref" placeholder="np. ZH, VD, GE" maxlength="2" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="ch-err"></div>
+      </div>
+      <div class="field"><label for="ch-count">How many</label><input type="number" id="ch-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="ch-gen">Generate</button><button class="act ghost" id="ch-copy">Copy</button>
+      <button class="act ghost" id="ch-dl">Download .txt</button><span class="copied" id="ch-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="ch-note"></span></div>
+    <textarea id="ch-out" readonly aria-label="Generated plates (Schweiz)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="ch-chips" data-cc="CH" data-style="ch" aria-hidden="true"></div>
+    <details><summary>Rules (astra)</summary><div class="rules"><ul>
+      <li>Format: <code>CANTON number</code> (2 letters + up to 6 digits, no leading zero), e.g. <code>ZH 123456</code>.</li>
+      <li>The two letters are a real canton code (26 cantons). Switzerland isn’t in the EU — no blue euroband.</li>
+      <li>As one row it’s written <code>front@rear</code>. The rear gets the flag emblem (<code>!</code>) before the number and the canton-arms letter at the end (no space), e.g. <code>ZH 123456@!ZH 123456v</code>.</li>
+    </ul></div></details>
+  </section>
+
+  <!-- ===================== SUOMI ===================== -->
+  <section class="panel" id="panel-fi" role="tabpanel" aria-labelledby="tab-fi" hidden>
+    <div class="controls">
+      <div class="field full"><label>Regional code <span class="hint">— Finnish plates are national (since 1989), no region code. Nothing to enter.</span></label></div>
+      <div class="field"><label for="fi-count">How many</label><input type="number" id="fi-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="fi-gen">Generate</button><button class="act ghost" id="fi-copy">Copy</button>
+      <button class="act ghost" id="fi-dl">Download .txt</button><span class="copied" id="fi-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="fi-note"></span></div>
+    <textarea id="fi-out" readonly aria-label="Generated plates (Suomi)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="fi-chips" data-cc="FIN" aria-hidden="true"></div>
+    <details><summary>Rules (Traficom)</summary><div class="rules"><ul>
+      <li>Format: <code>LLL-DDD</code> (3 letters + 3 digits), e.g. <code>ABC-123</code>.</li>
+      <li>Since 1989 the number doesn’t encode a region (exception: the Åland Islands have their own type).</li>
+    </ul></div></details>
+  </section>
+
+  <!-- ===================== UKRAINA ===================== -->
+  <section class="panel" id="panel-ua" role="tabpanel" aria-labelledby="tab-ua" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="ua-pref">Regional code <span class="hint">— 2-letter oblast code (e.g. AA, AX, BH). Empty = random real.</span></label>
+        <input type="text" id="ua-pref" placeholder="np. AA, AX, BH" maxlength="2" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="ua-err"></div>
+      </div>
+      <div class="field"><label for="ua-count">How many</label><input type="number" id="ua-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="ua-gen">Generate</button><button class="act ghost" id="ua-copy">Copy</button>
+      <button class="act ghost" id="ua-dl">Download .txt</button><span class="copied" id="ua-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="ua-note"></span></div>
+    <textarea id="ua-out" readonly aria-label="Generated plates (Ukraina)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="ua-chips" data-cc="UA" data-style="ua" aria-hidden="true"></div>
+    <details><summary>Rules (since 2004)</summary><div class="rules"><ul>
+      <li>Format: <code>LL DDDD LL</code> (2 letters + 4 digits + 2 letters), e.g. <code>AA 1234 BC</code>.</li>
+      <li>Only the 12 letters shared by Latin and Cyrillic: <code>A B C E H I K M O P T X</code>.</li>
+      <li>First 2 letters = real oblast code (drawn from a list). Ukraine isn’t in the EU — a “UA” strip with a flag.</li>
+    </ul></div></details>
+  </section>
+
+  <!-- ===================== HRVATSKA ===================== -->
+  <section class="panel" id="panel-hr" role="tabpanel" aria-labelledby="tab-hr" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="hr-pref">Regional code <span class="hint">— 2-letter city code (e.g. ZG, ST, RI). Empty = random real.</span></label>
+        <input type="text" id="hr-pref" placeholder="np. ZG, ST, RI" maxlength="2" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="hr-err"></div>
+      </div>
+      <div class="field"><label for="hr-count">How many</label><input type="number" id="hr-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="hr-gen">Generate</button><button class="act ghost" id="hr-copy">Copy</button>
+      <button class="act ghost" id="hr-dl">Download .txt</button><span class="copied" id="hr-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="hr-note"></span></div>
+    <textarea id="hr-out" readonly aria-label="Generated plates (Hrvatska)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="hr-chips" data-cc="HR" aria-hidden="true"></div>
+    <details><summary>Rules (since 1992)</summary><div class="rules"><ul>
+      <li>Format: <code>CC DDD-L</code> / <code>CC DDDD-LL</code> (city code + 3–4 digits + 1–2 letters), e.g. <code>ZG 123-A</code>, <code>ST 1234-AB</code>.</li>
+      <li>First two letters = real city code (drawn from a list). Letters without <code>Q, W, X, Y</code>.</li>
+      <li>Diacritics in the city code are written as lowercase (the font renders them with a caron): <code>Č→c</code>, <code>Š→s</code>, <code>Ž→z</code> — e.g. <code>ČK→cK</code>, <code>VŽ→Vz</code>, <code>ŠI→sI</code>. Other letters stay uppercase.</li>
+    </ul></div></details>
+  </section>
+
+  <!-- ===================== EESTI ===================== -->
+  <section class="panel" id="panel-ee" role="tabpanel" aria-labelledby="tab-ee" hidden>
+    <div class="controls">
+      <div class="field full"><label>Regional code <span class="hint">— since 2013 Estonian plates don’t encode a region (national). Nothing to enter.</span></label></div>
+      <div class="field"><label for="ee-count">How many</label><input type="number" id="ee-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="ee-gen">Generate</button><button class="act ghost" id="ee-copy">Copy</button>
+      <button class="act ghost" id="ee-dl">Download .txt</button><span class="copied" id="ee-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="ee-note"></span></div>
+    <textarea id="ee-out" readonly aria-label="Generated plates (Eesti)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="ee-chips" data-cc="EST" aria-hidden="true"></div>
+    <details><summary>Rules (Transpordiamet)</summary><div class="rules"><ul>
+      <li>Format (A1): <code>DDD LLL</code> (3 digits + 3 letters), e.g. <code>123 ABC</code>.</li>
+      <li>Letters without <code>Q, W, X, Y</code>. Until 2013 the first letter denoted a region — no longer.</li>
+    </ul></div></details>
+  </section>
+
+  <!-- ===================== LATVIJA ===================== -->
+  <section class="panel" id="panel-lv" role="tabpanel" aria-labelledby="tab-lv" hidden>
+    <div class="controls">
+      <div class="field full"><label>Regional code <span class="hint">— Latvian plates are national (sequential), no region code. Nothing to enter.</span></label></div>
+      <div class="field"><label for="lv-count">How many</label><input type="number" id="lv-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="lv-gen">Generate</button><button class="act ghost" id="lv-copy">Copy</button>
+      <button class="act ghost" id="lv-dl">Download .txt</button><span class="copied" id="lv-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="lv-note"></span></div>
+    <textarea id="lv-out" readonly aria-label="Generated plates (Latvija)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="lv-chips" data-cc="LV" aria-hidden="true"></div>
+    <details><summary>Rules (CSDD)</summary><div class="rules"><ul>
+      <li>Format: <code>LL-DDDD</code> (2 letters + 1–4 digits), e.g. <code>AB-1234</code>; with 3 digits, spaced: <code>AB- 123</code>.</li>
+      <li>Letters without <code>Q, W, X, Y</code> (outside the Latvian alphabet). National numbering, no region.</li>
+    </ul></div></details>
+  </section>
+
+  <!-- ===================== PORTUGAL ===================== -->
+  <section class="panel" id="panel-pt" role="tabpanel" aria-labelledby="tab-pt" hidden>
+    <div class="controls">
+      <div class="field full"><label>Regional code <span class="hint">— Portuguese plates are national (sequential), no region code. Nothing to enter.</span></label></div>
+      <div class="field"><label for="pt-count">How many</label><input type="number" id="pt-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="pt-gen">Generate</button><button class="act ghost" id="pt-copy">Copy</button>
+      <button class="act ghost" id="pt-dl">Download .txt</button><span class="copied" id="pt-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="pt-note"></span></div>
+    <textarea id="pt-out" readonly aria-label="Generated plates (Portugal)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="pt-chips" data-cc="P" aria-hidden="true"></div>
+    <details><summary>Rules (IMT, since Mar 2020)</summary><div class="rules"><ul>
+      <li>Format: <code>LL-DD-LL</code> (2 letters + 2 digits + 2 letters), e.g. <code>AA-00-AA</code>.</li>
+      <li>The new series also uses <code>K, W, Y</code> (previously unused). National numbering, no region; since 2020 without the yellow date strip.</li>
+    </ul></div></details>
+  </section>
+
+  <!-- ===================== ELLÁDA ===================== -->
+  <section class="panel" id="panel-gr" role="tabpanel" aria-labelledby="tab-gr" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="gr-pref">Regional code <span class="hint">— 2-letter prefecture code (e.g. AX, HK, YZ). Empty = random real.</span></label>
+        <input type="text" id="gr-pref" placeholder="np. AX, HK, YM" maxlength="2" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="gr-err"></div>
+      </div>
+      <div class="field"><label for="gr-count">How many</label><input type="number" id="gr-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="gr-gen">Generate</button><button class="act ghost" id="gr-copy">Copy</button>
+      <button class="act ghost" id="gr-dl">Download .txt</button><span class="copied" id="gr-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="gr-note"></span></div>
+    <textarea id="gr-out" readonly aria-label="Generated plates (Elláda)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="gr-chips" data-cc="GR" aria-hidden="true"></div>
+    <details><summary>Rules (since 1983)</summary><div class="rules"><ul>
+      <li>Format: <code>LLL DDDD</code> (3 letters + 4 digits, 1000–9999), e.g. <code>AXA 1234</code>.</li>
+      <li>First 2 letters = real prefecture code (drawn from a list); the 3rd letter is the series.</li>
+      <li>Only letters shared by Greek and Latin: <code>A B E Z H I K M N O P T Y X</code>.</li>
+    </ul></div></details>
+  </section>
+
+  <!-- ===================== LUXEMBOURG ===================== -->
+  <section class="panel" id="panel-lu" role="tabpanel" aria-labelledby="tab-lu" hidden>
+    <div class="controls">
+      <div class="field full"><label>Regional code <span class="hint">— Luxembourg plates are national (yellow), no region code. Nothing to enter.</span></label></div>
+      <div class="field"><label for="lu-count">How many</label><input type="number" id="lu-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="lu-gen">Generate</button><button class="act ghost" id="lu-copy">Copy</button>
+      <button class="act ghost" id="lu-dl">Download .txt</button><span class="copied" id="lu-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="lu-note"></span></div>
+    <textarea id="lu-out" readonly aria-label="Generated plates (Luxembourg)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="lu-chips" data-cc="L" data-style="lux" aria-hidden="true"></div>
+    <details><summary>Rules (since 2003)</summary><div class="rules"><ul>
+      <li>Format: <code>LL DDDD</code> (2 letters + 4 digits), e.g. <code>AB 1234</code>. Yellow background, leading zeros allowed.</li>
+      <li>National numbering (unusual order), no region code.</li>
+    </ul></div></details>
+  </section>
+
+  <!-- ===================== SRBIJA ===================== -->
+  <section class="panel" id="panel-rs" role="tabpanel" aria-labelledby="tab-rs" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="rs-pref">Regional code <span class="hint">— 2-letter city code (e.g. BG, NS, NI). Empty = random real.</span></label>
+        <input type="text" id="rs-pref" placeholder="np. BG, NS, NI" maxlength="2" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="rs-err"></div>
+      </div>
+      <div class="field"><label for="rs-count">How many</label><input type="number" id="rs-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="rs-gen">Generate</button><button class="act ghost" id="rs-copy">Copy</button>
+      <button class="act ghost" id="rs-dl">Download .txt</button><span class="copied" id="rs-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="rs-note"></span></div>
+    <textarea id="rs-out" readonly aria-label="Generated plates (Srbija)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="rs-chips" data-cc="SRB" data-style="rs" aria-hidden="true"></div>
+    <details><summary>Rules (since 2011)</summary><div class="rules"><ul>
+      <li>Format: <code>CC DDD-LL</code> / <code>CC DDDD-LL</code> (city code + 3–4 digits + 2 letters), e.g. <code>BG 123-AB</code>.</li>
+      <li>First two letters = real city code (drawn from a list). Serbia isn’t in the EU — an “SRB” strip, no stars.</li>
+      <li>Trailing letters: Serbian Latin alphabet + X, without <code>Q, W, Y</code> and hooked characters (since 2017).</li>
+    </ul></div></details>
+  </section>
+
+  <!-- ===================== POLSKA · zabytkowe ===================== -->
+  <section class="panel" id="panel-zab" role="tabpanel" aria-labelledby="tab-zab" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="zab-pref">Regional code <span class="hint">— county code (2–3 letters, e.g. WA, WWY). Empty = random real.</span></label>
+        <input type="text" id="zab-pref" placeholder="np. WA, KR, WWY" maxlength="3" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="zab-err"></div>
+      </div>
+      <div class="field"><label for="zab-count">How many</label><input type="number" id="zab-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="zab-gen">Generate</button><button class="act ghost" id="zab-copy">Copy</button>
+      <button class="act ghost" id="zab-dl">Download .txt</button><span class="copied" id="zab-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="zab-note"></span></div>
+    <textarea id="zab-out" readonly aria-label="Generated plates (Polska zabytkowe)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="zab-chips" data-cc="PL" data-style="zab" aria-hidden="true"></div>
+    <details><summary>Rules (regulation of 8 Nov 2024, §31(5))</summary><div class="rules">
+      <ul>
+        <li>Yellow background, black characters, a historic-vehicle symbol by the voivodeship code. Registration place as on standard plates.</li>
+        <li>The vehicle discriminator is <strong>shortened</strong> — 5 characters total, e.g. <code>WA 12A</code>, <code>KR 123</code>, <code>WWY 5A</code>.</li>
+        <li>2-letter district: <code>##L</code> (01–99 + letter) or <code>###</code> (001–999). 3-letter district: <code>#L</code> (1–9 + letter) or <code>##</code> (01–99).</li>
+        <li>Vehicle-discriminator letters without <code>B, D, I, O, Z</code>.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== DEUTSCHLAND · DIN (bez eurobandu) ===================== -->
+  <section class="panel" id="panel-din" role="tabpanel" aria-labelledby="tab-din" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="din-pref">City code <span class="hint">— real code (Unterscheidungszeichen). Empty = random.</span></label>
+        <input type="text" id="din-pref" placeholder="np. B, M, HH, WAF" maxlength="3" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="din-err"></div>
+      </div>
+      <div class="field"><label for="din-count">How many</label><input type="number" id="din-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="din-gen">Generate</button><button class="act ghost" id="din-copy">Copy</button>
+      <button class="act ghost" id="din-dl">Download .txt</button><span class="copied" id="din-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="din-note"></span></div>
+    <textarea id="din-out" readonly aria-label="Generated plates (Deutschland DIN)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="din-chips" data-cc="D" data-style="din" aria-hidden="true"></div>
+    <details><summary>Rules (before the euroband)</summary><div class="rules">
+      <ul>
+        <li>Same number layout as modern German plates (<code>code-letters digits</code>, e.g. <code>M-AB 1234</code>, ≤ 8 characters total).</li>
+        <li>Difference: <strong>no blue euroband</strong> on the left (the “D” was on a separate oval sticker) and an older typeface (DIN 1451, before FE-Schrift).</li>
+        <li>City code from a real list. Numbering and banned combinations as on standard plates.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- ===================== FRANCE · FNI ===================== -->
+  <section class="panel" id="panel-fni" role="tabpanel" aria-labelledby="tab-fni" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="fni-pref">Regional code <span class="hint">— department number (2 characters, e.g. 75, 13, 2A). Empty = random real.</span></label>
+        <input type="text" id="fni-pref" placeholder="np. 75, 13, 2A" maxlength="2" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="fni-err"></div>
+      </div>
+      <div class="field"><label for="fni-count">How many</label><input type="number" id="fni-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="fni-gen">Generate</button><button class="act ghost" id="fni-copy">Copy</button>
+      <button class="act ghost" id="fni-dl">Download .txt</button><span class="copied" id="fni-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="fni-note"></span></div>
+    <textarea id="fni-out" readonly aria-label="Generated plates (France FNI)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="fni-chips" data-cc="F" data-style="fni" aria-hidden="true"></div>
+    <details><summary>Rules (FNI, 1950–2009)</summary><div class="rules">
+      <ul>
+        <li>Format: <code>DDDD LL DD</code> (1–4 digits + 2–3 letters + department number), e.g. <code>4586 XY 75</code>.</li>
+        <li>Last 2 characters = <strong>real department number</strong> (01–95 excluding 20, plus <code>2A</code>/<code>2B</code> for Corsica). Drawn from a list.</li>
+        <li>Letters without <code>I, O, U</code>. Plates without a euroband (department-based system, replaced by SIV in 2009).</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <section class="panel" id="panel-dexp" role="tabpanel" aria-labelledby="tab-dexp" hidden>
+    <div class="controls">
+      <div class="field full">
+        <label for="dexp-pref">City code <span class="hint">— real German code. Empty = random.</span></label>
+        <input type="text" id="dexp-pref" placeholder="e.g. B, M, HH, WAF" maxlength="3" autocomplete="off" spellcheck="false">
+        <div class="err-msg" id="dexp-err"></div>
+      </div>
+      <div class="field"><label for="dexp-count">How many</label><input type="number" id="dexp-count" value="20" min="1" max="2000"></div>
+    </div>
+    <div class="actions">
+      <button class="act primary" id="dexp-gen">Generate</button><button class="act ghost" id="dexp-copy">Copy</button>
+      <button class="act ghost" id="dexp-dl">Download .txt</button><span class="copied" id="dexp-copied">Copied</span>
+    </div>
+    <div class="out-head"><h2>Result</h2><span class="count-note" id="dexp-note"></span></div>
+    <textarea id="dexp-out" readonly aria-label="Generated plates (Deutschland Export)" placeholder="Click ‘Generate’…"></textarea>
+    <div class="chips" id="dexp-chips" data-cc="D" data-style="deexp" aria-hidden="true"></div>
+    <details><summary>Rules (Ausfuhrkennzeichen)</summary><div class="rules"><ul>
+      <li>Export plate — same number format as a standard plate, but with a <strong>red stripe on the right</strong> (validity date) instead of the euroband.</li>
+      <li>City code from a real list. Number and banned combinations as on standard plates.</li>
+    </ul></div></details>
+  </section>
+
+  <footer>Output is plain text — one plate per line.</footer>
+</div>
+
+<script>
+/* ============ helpers ============ */
+const rnd = n => Math.floor(Math.random()*n);
+const pick = arr => arr[rnd(arr.length)];
+const pad = (num, w) => String(num).padStart(w, "0");
+/** losowa liczba w [min,max] sformatowana do szerokości w (zachowuje/dodaje wiodące zera wg width) */
+const numRange = (min, max, w) => pad(min + rnd(max - min + 1), w);
+const digitNonZero = () => String(1 + rnd(9));         // 1..9
+
+/* ============ POLSKA ============ */
+// pełny alfabet wyróżnika miejsca (bez Q)
+const PL_ALL = "ABCDEFGHIJKLMNOPRSTUVWXYZ".split("");
+// pierwsze litery województw (klasyczne)
+const PL_WOJ = "BCDEFGKLNOPRSTWZ".split("");
+// litery wyróżnika pojazdu: bez B D I O Z
+const PL_VEH = "ACEFGHJKLMNPRSTUVWXY".split("");
+const vL = () => pick(PL_VEH);
+
+// zasoby dla wyróżnika 2-literowego (tablice samochodowe zwyczajne)
+const PL_POOL2 = [
+  () => numRange(1, 99999, 5),                                  // #####  (00001-99999)
+  () => numRange(1, 9999, 4) + vL(),                            // ####L
+  () => numRange(1, 999, 3) + vL() + vL(),                      // ###LL
+  () => digitNonZero() + vL() + numRange(1, 999, 3),            // #L###
+  () => digitNonZero() + vL() + vL() + numRange(1, 99, 2),      // #LL##
+];
+// zasoby dla wyróżnika 3-literowego
+const PL_POOL3 = [
+  () => vL() + numRange(1, 999, 3),                             // L###
+  () => numRange(1, 99, 2) + vL() + vL(),                       // ##LL
+  () => digitNonZero() + vL() + numRange(1, 99, 2),             // #L##
+  () => numRange(1, 99, 2) + vL() + digitNonZero(),            // ##L#
+  () => digitNonZero() + vL() + vL() + digitNonZero(),         // #LL#
+  () => vL() + vL() + numRange(1, 99, 2),                       // LL##
+  () => numRange(1, 99999, 5),                                  // #####
+  () => numRange(1, 9999, 4) + vL(),                            // ####L
+  () => numRange(1, 999, 3) + vL() + vL(),                      // ###LL
+];
+
+// Prawdziwe wyróżniki województw i powiatów (załącznik nr 13, wg oficjalnego wykazu).
+// Litera województwa + kod powiatu/miasta.
+const PL_REAL = [
+  // dolnośląskie (D)
+  "DJ","DL","DB","DW","DX","DBL","DDZ","DGL","DGR","DJA","DJE","DKA","DKL","DLE","DLB","DLU","DLW","DMI","DOL","DOA","DPL","DST","DSR","DSW","DTR","DBA","DWL","DWR","DZA","DZG","DZL",
+  // kujawsko-pomorskie (C)
+  "CB","CG","CT","CW","CAL","CBR","CBY","CBC","CCH","CGD","CGR","CIN","CLI","CMG","CNA","CRA","CRY","CSE","CSW","CTR","CTU","CWA","CWL","CZN",
+  // lubelskie (L)
+  "LB","LC","LU","LZ","LBI","LBL","LCH","LHR","LJA","LKS","LKR","LLB","LUB","LLE","LLU","LOP","LPA","LPU","LRA","LRY","LSW","LTM","LWL","LZA",
+  // lubuskie (F)
+  "FG","FZ","FGW","FKR","FMI","FNW","FSL","FSD","FSU","FSW","FWS","FZI","FZG","FZA",
+  // łódzkie (E)
+  "EL","ED","EP","ES","EBR","EBE","EKU","ELA","ELE","ELC","ELW","EOP","EPA","EPJ","EPI","EPD","ERA","ERW","ESI","ESK","ETM","EWI","EWE","EZD","EZG",
+  // małopolskie (K)
+  "KR","KK","KN","KT","KBC","KBA","KBR","KCH","KDA","KGR","KRA","KRK","KLI","KMI","KMY","KNS","KNT","KOL","KOS","KPR","KSU","KTA","KTT","KWA","KWI",
+  // mazowieckie (W)
+  "WO","WP","WR","WS","WBR","WCI","WG","WGS","WGM","WGR","WKZ","WL","WLI","WLS","WMA","WM","WML","WND","WOS","WOR","WOT","WPI","WPA","WPW","WPX","WPL","WPN","WPR","WPP","WPS","WPZ","WPY","WPU","WRA","WSI","WSE","WSC","WSK","WSZ","WA","WB","WD","WE","WF","WH","WI","WJ","WK","WN","WT","WU","WW","WX","WY","WZ","WWE","WWL","WV","WWY","WZW","WZU","WZY",
+  // opolskie (O)
+  "OP","OB","OGL","OK","OKL","OKR","ONA","ONY","OOL","OPO","OPR","OST",
+  // podkarpackie (R)
+  "RK","RP","RZ","RT","RBI","RBR","RDE","RJA","RJS","RKL","RKR","RLS","RLE","RLU","RLA","RMI","RNI","RPR","RPZ","RRS","RZE","RZZ","RZR","RSA","RST","RSR","RTA",
+  // podlaskie (B)
+  "BI","BL","BS","BAU","BIA","BIB","BBI","BGR","BHA","BKL","BLM","BMN","BSE","BSI","BSK","BSU","BWM","BZA",
+  // pomorskie (G)
+  "GD","GA","GS","GSP","GBY","GCH","GCZ","GDA","GKA","GKY","GKZ","GKS","GKW","GLE","GMB","GND","GPU","GSL","GST","GSZ","GTC","GWE","GWO",
+  // śląskie (S)
+  "SB","SY","SH","SC","SD","SG","SJZ","SJ","SK","SM","SPI","SRS","SL","SR","SI","SO","SW","ST","SZ","SZO","SBE","SE","SBN","SBI","SCI","SCN","SCZ","SGL","SKL","SLU","SMI","SMY","SPS","SRC","SRB","STA","SBL","SWD","SWZ","SZA","SZY",
+  // świętokrzyskie (T)
+  "TK","TBU","TJE","TKA","TKI","TKC","TKM","TKP","TKN","TOP","TOS","TPI","TSA","TSK","TST","TSZ","TLW",
+  // warmińsko-mazurskie (N)
+  "NE","NO","NBA","NBR","NDZ","NEB","NEL","NGI","NIL","NKE","NLI","NMR","NNI","NNM","NOE","NGO","NOL","NOS","NOT","NOX","NPI","NSZ","NWE",
+  // wielkopolskie (P)
+  "PK","PA","PKO","PN","PL","PO","PY","PX","PCH","PCT","PGN","PGS","PGO","PJA","PKA","PKE","PKL","PKN","PKS","PKR","PLE","PMI","PNT","POB","POS","POT","PP","PPL","POZ","PZ","PRA","PSL","PSZ","PSR","PSE","PTU","PWA","PWL","PWR","PZL",
+  // zachodniopomorskie (Z)
+  "ZK","ZS","ZZ","ZSW","ZBI","ZCH","ZDR","ZGL","ZGY","ZGR","ZKA","ZKL","ZKO","ZLO","ZMY","ZPL","ZPY","ZSL","ZST","ZSZ","ZSD","ZWA"
+];
+function plRandomPrefix(){ return pick(PL_REAL); }
+
+/* ============ POLSKA · zabytkowe (żółte) ============ */
+// rozp. 8 XI 2024, §31 pkt 5: wyróżnik powiatu + skrócony wyróżnik pojazdu (łącznie 5 znaków), litery bez B,D,I,O,Z.
+function zabPlate(prefix){
+  const code = prefix || pick(PL_REAL);
+  let veh;
+  if (code.length === 2){                                       // powiat jednoliterowy → 3 znaki
+    veh = Math.random() < 0.5 ? numRange(1,99,2) + vL()          // ##L (np. 12A)
+                              : numRange(1,999,3);               // ###  (np. 123)
+  } else {                                                       // powiat dwuliterowy (kod 3-lit.) → 2 znaki
+    veh = Math.random() < 0.5 ? String(1 + rnd(9)) + vL()        // #L  (np. 5A)
+                              : numRange(1,99,2);                // ##  (np. 42)
+  }
+  return code + " " + veh;                                       // WA 12A / WWY 5A
+}
+function plPlate(prefix){
+  const pref = prefix || plRandomPrefix();
+  const pool = pref.length === 2 ? PL_POOL2 : PL_POOL3;
+  return pref + " " + pick(pool)();
+}
+function plValidate(v){
+  if (v === "") return {ok:true, value:""};
+  if (!/^[A-PR-Z]{2,3}$/.test(v)) return {ok:false, msg:"2–3 letters, no Q or digits (e.g. WA or PZS)."};
+  return {ok:true, value:v};
+}
+
+/* ============ DEUTSCHLAND ============ */
+const DE_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");   // ohne Umlaute
+const DE_BANNED_LETTERS = new Set(["AH","HJ","KZ","NS","SA","SD","SS"]);
+const DE_BANNED_NUMS = new Set(["18","28","88","14","888","1888","8888","188"]);
+// beispielhafte reale Ortskürzel (1–3 Buchstaben), ohne Umlaute
+const DE_AREAS = [
+  "B","M","K","F","S","H","L","N","D","E","C","W","Z","P","R","A","J",
+  "HH","HB","DD","DO","BO","MH","HN","HD","KA","MA","MZ","WI","KL","TR","SB",
+  "AC","BN","GT","MS","OS","OL","KI","LG","CE","HL","RO","FL","PM","TF","EL",
+  "AA","RT","UL","GP","HU","EF","GE","HA","MG","RE","SU","VS",
+  "HRO","WAF","SON","EMS","GAP","DEG","FFB","LAU","ERH","ESW","MOL","LOS",
+  "HVL","OHV","MTK","HSK","GRZ","SDL","SIG","NEA","FRG","BGL","GMN",
+  "BÖ","FÜ","GÖ","GÜ","LÖ","MÜ","TÜ","WÜ","ÜB",
+  "BÜD","BÜR","BÜS","BÜZ","DÜW","FÜS","HMÜ","HÖS","JÜL","KÖN","KÖT","KÖZ","KÜN","LÖB","LÜD","LÜN","MÜB","MÜR","PLÖ","RÜD","RÜG","SÄK","SLÜ","SÖM","SÜW","TÖL","WÜM"
+];
+
+function deLetters(count){
+  for (let tries = 0; tries < 40; tries++){
+    let s = "";
+    for (let i = 0; i < count; i++) s += pick(DE_LETTERS);
+    if (count === 2 && DE_BANNED_LETTERS.has(s)) continue;
+    return s;
+  }
+  return count === 2 ? "XY" : "X";
+}
+function deNumber(digits){
+  for (let tries = 0; tries < 40; tries++){
+    let s = digitNonZero();                       // keine führende Null
+    for (let i = 1; i < digits; i++) s += String(rnd(10));
+    if (!DE_BANNED_NUMS.has(s)) return s;
+  }
+  return "1";
+}
+function deCore(prefix, max){
+  const area = prefix || pick(DE_AREAS);
+  const u = area.length;
+  const maxL = Math.min(2, max - u - 1);           // mind. 1 Ziffer muss passen
+  const l = 1 + rnd(Math.max(1, maxL));            // 1..maxL
+  const maxD = Math.min(4, max - u - l);           // Rest für Ziffern
+  let nd;                                            // krótkie numery rzadziej: 3–4 cyfry ~70%
+  if (maxD >= 3) nd = (Math.random() < 0.7) ? (3 + rnd(Math.min(maxD,4) - 2)) : (1 + rnd(2));
+  else nd = 1 + rnd(Math.max(1, maxD));
+  return area + "-" + deLetters(l) + " " + deNumber(nd);
+}
+function dePlate(prefix){ return deCore(prefix, 8); }
+function dinPlate(prefix){                                                    // DIN: numery tylko 3–4 cyfrowe
+  const area = prefix || pick(DE_AREAS);
+  const u = area.length;
+  const maxL = Math.min(2, 8 - u - 3);
+  const l = 1 + rnd(Math.max(1, maxL));
+  const maxD = Math.min(4, 8 - u - l);
+  const nd = maxD >= 4 ? (3 + rnd(2)) : 3;                                    // 3 albo 4 cyfry
+  return area + "-" + deLetters(l) + " " + deNumber(nd);
+}
+function deValidate(v){
+  if (v === "") return {ok:true, value:""};
+  if (!/^[A-ZÄÖÜ]{1,3}$/.test(v)) return {ok:false, msg:"1–3 letters (e.g. M, WÜ or FFB)."};
+  return {ok:true, value:v};
+}
+
+/* ============ PRL — czarne tablice (wzór 1976) ============ */
+// autentyczne dwuliterowe wyróżniki województw z lat 1976–2000 (za Wikipedią + kody klasyczne)
+const PRL_VOIV = [
+  "JG","JE","JA","LG","LC","LI","WB","WY","WH","WR","WO","WC","WW",
+  "BY","BG","BD","BC","TO","TU","TY","WL","WK","WE",
+  "BP","BA","BS","CH","CM","CU","LU","LL","LB","ZA","ZM","ZC",
+  "GO","GW","GR","ZG","ZE","ZN",
+  "LD","LZ","LF","LW","PT","PK","PU","SI","SA","SB","SK","SN","SF",
+  "KR","KK","KW","KV","NS","NO","NA","TA","TN","TW",
+  "CI","CN","CA","OS","OK","OR","PL","PC","PB","RA","RO","RD","SE","SD","ST",
+  "WA","WS","WI","WU","WG","WF","WX","WZ","WM","WT","WP","WV",
+  "BK","BT","BI",
+  "GD","GA","KA","KT","KM","PO","PN","PZ","SZ","SC","OP","OL","KI","RZ","EL","BB","CZ"
+];
+const prlL = () => pick(PL_ALL);                       // 25 liter, bez Q
+function prlPlate(prefix){
+  let pref = prefix;
+  if (!pref) pref = pick(PRL_VOIV) + prlL();           // województwo + losowa seria
+  else if (pref.length === 2) pref += prlL();           // dopełnij serię
+  return pref + " " + numRange(1, 9999, 4);             // 0001–9999
+}
+function prlValidate(v){
+  if (v === "") return {ok:true, value:""};
+  if (!/^[A-PR-Z]{2,3}$/.test(v)) return {ok:false, msg:"2–3 letters, no Q or digits (e.g. WA or KRK)."};
+  return {ok:true, value:v};
+}
+
+/* ============ NEDERLAND (sidecode) ============ */
+const NL_L = "BDFGHJKLMNPRSTVWXZ".split("");           // bez samogłosek, Y, C, Q
+const NL_BAN = new Set(["GVD","KKK","KVT","NSB","PKK","PSV","TBS","SS","SD","PVV","SGP","VVD","FVD","BBB"]);
+function nlLetters(n){
+  for (let t=0;t<50;t++){
+    let s=""; for(let i=0;i<n;i++) s+=pick(NL_L);
+    if (NL_BAN.has(s)) continue;
+    return s;
+  }
+  return n===3 ? "PDX" : "PX";
+}
+const nlD = () => String(rnd(10));
+// kilka realnych sidecode'ów wciąż w obiegu; 11 to bieżący
+const NL_CODES = [
+  () => nlLetters(3)+"-"+nlD()+nlD()+"-"+nlLetters(1),        // 11: LLL-DD-L (bieżący)
+  () => nlLetters(2)+"-"+nlD()+nlD()+nlD()+"-"+nlLetters(1),  //  9: LL-DDD-L
+  () => nlD()+"-"+nlLetters(3)+"-"+nlD()+nlD(),               //  8: D-LLL-DD
+  () => nlD()+nlD()+"-"+nlLetters(3)+"-"+nlD(),               //  7: DD-LLL-D
+  () => nlD()+nlD()+"-"+nlLetters(2)+"-"+nlLetters(2)         //  6: DD-LL-LL
+];
+function nlPlate(){ return (Math.random()<0.5 ? NL_CODES[0] : pick(NL_CODES))(); }
+
+/* ============ SVERIGE ============ */
+const SE_L = "ABCDEFGHJKLMNOPRSTUWXYZ".split("");     // bez I, Q, V
+const SE_LAST = "ABCDEFGHJKLMNPRSTUWXYZ".split("");   // dodatkowo bez O
+const SE_BAN = new Set(["APA","ARG","DUM","DYR","FAN","FEG","FEL","FUL","GAY","GLO","HOT","LAT","NEJ","NRP","OND","SAP","SEX","SOS","SUP","TOA","UFO","USA","XXL","MLB","KKK","HBT"]);
+function seLetters(){
+  for (let t=0;t<50;t++){
+    const s = pick(SE_L)+pick(SE_L)+pick(SE_L);
+    if (SE_BAN.has(s)) continue;
+    return s;
+  }
+  return "ABF";
+}
+function sePlate(){
+  const L = seLetters();
+  if (Math.random() < 0.5) return L+" "+numRange(0,999,3);          // ABC 123
+  const last = Math.random()<0.55 ? String(rnd(10)) : pick(SE_LAST);
+  return L+" "+numRange(0,99,2)+last;                                // ABC 12A / ABC 129
+}
+
+/* ============ NORGE ============ */
+const NO_CODES = [
+  "AA","AB","AC","AD","AE","AF","AH","AR","AS","AT","AU","AV","AW","AJ","AK","AL","AN","AP","AX","AY","AZ",
+  "BA","BB","FN","BC","BD","BE","BF","BH","BJ","BK","BL","BN","BP","BR","BS","BT","BU","BV","BX","BY","BZ",
+  "CA","CB","CC","CE","CF","CH","CJ","CK","CL","CN","CP","CR","CS","CT","CU",
+  "DA","DB","DC","DD","DE","DF","DH","DJ","DK","DL","DN","DP","DR","DS","DT","DU","DV","DX","DY","DZ",
+  "EA","EB","EC","ED","EE","EF","EH","EJ","EK","EN","EP","ER","ES","ET","EU","EV","EX","EY","EZ",
+  "FA","FB","FC","FD","FE","FK","FP","FR",
+  "FS","FT","FU","FV","FX","FY","FZ","HA","HB","HC","HD","HE","HF","HH","HJ","HK","HL","HN","HP","HR","HS","HT","HU","HV","HX","HZ",
+  "JA","JB","JC","JD","JE","JF","JH","JJ","JK","JL","JN","JP","JR","JS","JT","JU","JV","JX","JY","JZ",
+  "KA","KB","KC","KD","KE","KF","KH","KJ","KK","KL","KN","KP","KR","KS","KT","KU","KV","KX","KY","KZ",
+  "LA","LB","LC","LD","LE","LF","LH","LJ","LK","LL","LN","LP","LR","LS","LT","LU","LV","LX","LY","LZ",
+  "NA","NB","NC","ND","NE","NF","NH","NJ","NK","NL","NN","NP","NR","NT","NU","NV","NX","NY","NZ",
+  "PA","PB","PC","PD","PE","PF","PH","PJ","PK","PL","PN","PP","PR","PS","PT","PU","PV","PX","PY","PZ",
+  "RA","RB","RC","RD","RE","RF","RH","RJ","RK","RL","RN","RP","RR","RS","RT","RU","RV","RX","RY","RZ",
+  "SA","SB","SC","SD","SE","SF","SH","SJ","SK","SL","SN","SP","SR","ST","SU","SV","SX","SY","SZ",
+  "TA","TB","TC","TD","TE","TF","TH","TJ","TK","TL","TN","TP","TR","TS","TT","TU","TV","TX","TY","TZ",
+  "UA","UB","UC","UD","UE","UF","UH","UJ","UK","UL","UN","UP","UR","US","UT","UU","UV","UX","UY","UZ",
+  "VA","VB","VC","VD","VE","VF","VH","VJ","VK","VL","VN","VP","VR","VS","VT","VU","VV","VX","VY","VZ",
+  "XA","XB","XC","XD","XE","XF","XH","XJ","XK","XL","XN","XP","XR","XS","XT","XU","XV","XX","XY","XZ",
+  "YA","YB","YC","YD","YE","YF","YH","YJ","YK","YL","YN","YP","YR","YS","YT","YY","YU","YV","YX","YZ",
+  "ZA","ZB","ZC","ZE","ZH","ZK","ZL","ZN","ZD","ZF","ZJ","ZP","ZR","ZS","ZT","ZU","ZV","ZY","ZX","ZZ"
+];
+const NO_SET = new Set(NO_CODES);
+function noPlate(prefix){
+  const pref = prefix || pick(NO_CODES);
+  return pref + " " + numRange(10000, 99999, 5);
+}
+function noValidate(v){
+  if (v === "") return {ok:true, value:""};
+  if (!/^[A-Z]{2}$/.test(v)) return {ok:false, msg:"Enter a 2-letter district code (e.g. DA, SR)."};
+  if (!NO_SET.has(v)) return {ok:false, msg:"That isn’t an existing Norwegian district code."};
+  return {ok:true, value:v};
+}
+
+/* ============ ÖSTERREICH ============ */
+const AT_CAP = new Set(["W","G","L","S","I","K","E","P","B"]);   // stolice krajów – 1 litera
+const AT_CODES = [
+  "W","G","L","S","I","K","E","P","B",
+  // Burgenland
+  "EU","GS","JE","MA","ND","OP","OW",
+  // Kärnten
+  "FE","HE","KL","SP","SV","VI","VK","VL","WO",
+  // Niederösterreich
+  "AM","BL","BN","GD","GF","HL","HO","KG","KO","KR","KS","LF","MD","ME","MI","NK","PL","SB","SW","TU","WB","WN","WT","WU","WY","ZT",
+  // Oberösterreich
+  "BR","EF","FR","GM","GR","KI","LL","PE","RI","RO","SD","SE","SR","UU","VB","WE","WL",
+  // Salzburg
+  "HA","JO","SL","TA","ZE",
+  // Steiermark
+  "BM","DL","FB","FF","GU","HB","JU","KF","LB","LN","LI","MT","MU","MZ","RA","VO","WZ","BA","GB","LE",
+  // Tirol
+  "IL","IM","KB","KU","LA","LZ","RE","SZ","KZ",
+  // Vorarlberg
+  "BZ","DO","FK"
+];
+const AT_SET = new Set(AT_CODES);
+// mapa: powiat → mała litera odpowiadająca herbowi kraju związkowego (font zamienia ją na herb)
+// a=Wien b=Oberösterreich c=Niederösterreich d=Burgenland e=Kärnten f=Salzburg g=Steiermark h=Tirol i=Vorarlberg
+const AT_LAND = (() => {
+  const groups = {
+    a: ["W"],
+    b: ["L","BR","EF","FR","GM","GR","KI","LL","PE","RI","RO","SD","SE","SR","UU","VB","WE","WL"],
+    c: ["P","AM","BL","BN","GD","GF","HL","HO","KG","KO","KR","KS","LF","MD","ME","MI","NK","PL","SB","SW","TU","WB","WN","WT","WU","WY","ZT"],
+    d: ["E","EU","GS","JE","MA","ND","OP","OW"],
+    e: ["K","FE","HE","KL","SP","SV","VI","VK","VL","WO"],
+    f: ["S","HA","JO","SL","TA","ZE"],
+    g: ["G","BM","DL","FB","FF","GU","HB","JU","KF","LB","LN","LI","MT","MU","MZ","RA","VO","WZ","BA","GB","LE"],
+    h: ["I","IL","IM","KB","KU","LA","LZ","RE","SZ","KZ"],
+    i: ["B","BZ","DO","FK"]
+  };
+  const m = {};
+  for (const [ltr, codes] of Object.entries(groups)) for (const c of codes) m[c] = ltr;
+  return m;
+})();
+const AT_L = "ABCDEFGHIJKLMNOPRSTUVWXYZ".split("");   // bez Q
+function atSeq(cap){
+  // regularna: najpierw cyfry (bez wiodącego 0), potem litery
+  let lc, nd;
+  if (cap){                       // stolica: 4–6 znaków sekwencji
+    lc = 1 + rnd(2);
+    nd = (lc===1 ? 3 : 2) + rnd(3);        // 3..5 dla lc1, 2..4 dla lc2  -> total 4..6
+  } else {                        // powiat: 3–5 znaków sekwencji
+    lc = 1 + rnd(2);
+    nd = (lc===1 ? 2 : 1) + rnd(3);        // 2..4 dla lc1, 1..3 dla lc2  -> total 3..5
+  }
+  let num = digitNonZero(); for (let i=1;i<nd;i++) num += String(rnd(10));
+  let let_ = ""; for (let i=0;i<lc;i++) let_ += pick(AT_L);
+  return num + " " + let_;
+}
+function atPlate(prefix){
+  const pref = prefix || pick(AT_CODES);
+  return pref + (AT_LAND[pref] || " ") + atSeq(AT_CAP.has(pref));   // pierwsza spacja → litera herbu landu
+}
+function atValidate(v){
+  if (v === "") return {ok:true, value:""};
+  if (!/^[A-PR-Z]{1,2}$/.test(v)) return {ok:false, msg:"1–2 district letters, no Q (e.g. W, GU)."};
+  if (!AT_SET.has(v)) return {ok:false, msg:"That isn’t an existing Austrian district code."};
+  return {ok:true, value:v};
+}
+
+/* ============ BELGIË ============ */
+const BE_L = "ABCDEFGHJKLMNPRSTUVXYZ".split("");      // bez I, O, Q, W
+const BE_BAN = new Set(["SS","KKK","NSB","SA","SD","HH"]);
+function bePlate(){
+  const lead = Math.random() < 0.7 ? "2" : "1";       // bieżąca seria: 2
+  let L;
+  for (let t=0;t<50;t++){ L = pick(BE_L)+pick(BE_L)+pick(BE_L); if (!BE_BAN.has(L)) break; }
+  return lead + "-" + L + "-" + numRange(1, 999, 3);
+}
+
+/* ============ ČESKO ============ */
+const CZ_REGIONS = ["A","S","C","P","K","U","L","H","E","J","B","M","T","Z"];
+const CZ_SET = new Set(CZ_REGIONS);
+function czPlate(prefix){
+  const r = prefix || pick(CZ_REGIONS);
+  return digitNonZero() + r + String(rnd(10)) + " " + numRange(1, 9999, 4);
+}
+function czValidate(v){
+  if (v === "") return {ok:true, value:""};
+  if (!/^[A-Z]$/.test(v)) return {ok:false, msg:"Enter 1 region (kraj) letter."};
+  if (!CZ_SET.has(v)) return {ok:false, msg:"That isn’t a Czech region letter (A,S,C,P,K,U,L,H,E,J,B,M,T,Z)."};
+  return {ok:true, value:v};
+}
+
+/* ============ DANMARK ============ */
+const DK_L = "ABCDEFGHJKLMNPRSTUVXYZ".split("");     // bez I, O, Q, W (czytelność)
+function dkPlate(){
+  const L = pick(DK_L) + pick(DK_L);
+  const d = numRange(10000, 99999, 5);
+  return L + " " + d.slice(0,2) + " " + d.slice(2);   // AB 12 345
+}
+
+/* ============ FRANCE (SIV) ============ */
+const FR_L = "ABCDEFGHJKLMNPQRSTVWXYZ".split("");     // bez I, O, U
+const FR_BAN = new Set(["SS","WW","PD","QQ"]);
+function frGroup(){
+  for (let t=0;t<50;t++){ const s = pick(FR_L)+pick(FR_L); if(!FR_BAN.has(s)) return s; }
+  return "AB";
+}
+function frPlate(){ return frGroup() + "-" + numRange(1,999,3) + "-" + frGroup(); }
+
+/* ============ UNITED KINGDOM ============ */
+const UK_AREA = "ABCDEFGHKLMNOPRSVWY".split("");      // prawdziwe pierwsze litery regionów DVLA
+const UK_SND  = "ABCDEFGHJKLMNOPRSTUVWXY".split("");  // druga litera: bez I, Q, Z
+const UK_RND  = "ABCDEFGHJKLMNOPRSTUVWXYZ".split(""); // 3 losowe: bez I, Q (Z dozwolone)
+const UK_BAN  = new Set(["ASS","SEX","BUM","GOD","JEW","NAZ","SOD","COK","DAM"]);
+// realne identyfikatory wieku 2002–2026 (marzec = rok, wrzesień = rok+50)
+const UK_AGE = (() => {
+  const a = [];
+  for (let y=2; y<=26; y++) a.push(pad(y,2));           // marzec: 02..26
+  for (let y=2; y<=25; y++) a.push(pad(y+50,2));         // wrzesień: 52..75
+  return a;
+})();
+function ukRnd(){
+  for (let t=0;t<50;t++){ const s=pick(UK_RND)+pick(UK_RND)+pick(UK_RND); if(!UK_BAN.has(s)) return s; }
+  return "XYZ";
+}
+const UK_PREFIX = [["A",1983],["B",1984],["C",1985],["D",1986],["E",1987],["F",1988],["G",1989],["H",1990],["J",1991],["K",1992],["L",1993],["M",1994],["N",1995],["P",1996],["R",1997],["S",1998],["T",1999],["V",1999],["W",2000],["X",2000],["Y",2001]];
+function ukRange(){
+  const gv = id => { const e=document.getElementById(id); return e && e.value!=="" ? parseInt(e.value,10) : null; };
+  let from = gv("uk-yr-from"), to = gv("uk-yr-to");
+  if (from==null || isNaN(from)) from = 2002;
+  if (to==null || isNaN(to)) to = 2026;
+  from = Math.max(1983, Math.min(2050, from));
+  to   = Math.max(1983, Math.min(2050, to));
+  if (from > to){ const x=from; from=to; to=x; }
+  return [from, to];
+}
+function ukTokens(from, to){
+  const toks=[];
+  for (const pr of UK_PREFIX) if (pr[1]>=from && pr[1]<=to) toks.push({p:pr[0]});   // 1983\u20132001 prefiksowy
+  const lo=Math.max(from,2001), hi=Math.min(to,2050);
+  for (let y=lo; y<=hi; y++){
+    if (y===2001) toks.push({a:"51"});                                              // IX 2001
+    else { toks.push({a:pad(y%100,2)}); toks.push({a:pad((y%100+50)%100,2)}); }     // marzec / wrzesie\u0144
+  }
+  return toks;
+}
+// prefiks 1983–2001: rok kalendarzowy → litera(y) roku (bez I,O,Q,U,Z)
+const UK_PREFIX_YEARS = {
+  1983:["A"],1984:["A","B"],1985:["B","C"],1986:["C","D"],1987:["D","E"],1988:["E","F"],
+  1989:["F","G"],1990:["G","H"],1991:["H","J"],1992:["J","K"],1993:["K","L"],1994:["L","M"],
+  1995:["M","N"],1996:["N","P"],1997:["P","R"],1998:["R","S"],1999:["S","T","V"],
+  2000:["V","W","X"],2001:["X","Y"]
+};
+function ukCurrentIds(y){
+  if (y === 2001) return ["51"];
+  if (y < 2002 || y > 2050) return [];
+  const yy = y % 100;
+  return [pad(yy,2), pad((yy+50)%100,2)];
+}
+function ukAgePool(a,b){
+  const pool=[];
+  for (let y=a;y<=b;y++){
+    (UK_PREFIX_YEARS[y]||[]).forEach(L=>pool.push({s:"pre",id:L}));
+    ukCurrentIds(y).forEach(c=>pool.push({s:"cur",id:c}));
+  }
+  return pool;
+}
+function ukCurPlate(prefix, ageid){
+  const tag = prefix || (pick(UK_AREA) + pick(UK_SND));
+  return tag + (ageid || pick(UK_AGE)) + " " + ukRnd();
+}
+const UK_PRE_L = "ABCDEFGHJKLMNOPRSTUVWXY".split("");   // pre-2001: bez I, Q, Z
+function ukPrefixTail(){                                  // seria(1) + region(2); ost. 2 litery = kod regionu
+  for (let t=0;t<50;t++){ const s = pick(UK_PRE_L)+pick(UK_PRE_L)+pick(UK_PRE_L); if(!UK_BAN.has(s)) return s; }
+  return "AAA";
+}
+function ukPrefixPlate(letter){
+  return letter + (1 + rnd(999)) + " " + ukPrefixTail();   // A123 BCD (ost. 2 = region)
+}
+function ukPlate(prefix){
+  const yf = parseInt((document.getElementById("uk-yr-from")||{}).value,10);
+  const yt = parseInt((document.getElementById("uk-yr-to")||{}).value,10);
+  if (yf && yt){
+    const pool = ukAgePool(Math.min(yf,yt), Math.max(yf,yt));
+    if (pool.length){ const a = pick(pool); return a.s==="pre" ? ukPrefixPlate(a.id) : ukCurPlate(prefix, a.id); }
+  }
+  return ukCurPlate(prefix, null);
+}
+function ukValidate(v){
+  if (v === "") return {ok:true, value:""};
+  if (!/^[A-Z]{2}$/.test(v)) return {ok:false, msg:"Enter a 2-letter memory tag (e.g. LA)."};
+  if (!UK_AREA.includes(v[0])) return {ok:false, msg:"The first letter isn’t a DVLA region code."};
+  if (/[IQZ]/.test(v)) return {ok:false, msg:"The region code doesn’t use I, Q or Z."};
+  return {ok:true, value:v};
+}
+
+/* ============ DE PRZEJAZDOWE (Kurzzeitkennzeichen) ============ */
+const DE_SET = new Set(DE_AREAS);
+function kurzPlate(prefix){
+  const pref = prefix || pick(DE_AREAS);
+  const lead = Math.random() < 0.8 ? "04" : "03";      // Erkennungsnummer zaczyna się od 03/04
+  const maxTotal = Math.min(6, 8 - pref.length);        // maks. 8 znaków łącznie
+  const total = Math.max(4, 4 + rnd(Math.max(1, maxTotal - 3)));  // 4..maxTotal cyfr
+  let num = lead;
+  for (let i = 2; i < total; i++) num += String(rnd(10));
+  return pref + " " + num;                               // np. B 04231, WAF 03517
+}
+function kzValidate(v){
+  if (v === "") return {ok:true, value:""};
+  if (!/^[A-ZÄÖÜ]{1,3}$/.test(v)) return {ok:false, msg:"1–3 city-code letters (e.g. B, M, WAF)."};
+  if (!DE_SET.has(v)) return {ok:false, msg:"That isn’t an existing German city code."};
+  return {ok:true, value:v};
+}
+
+/* ============ DE HISTORYCZNE (H-Kennzeichen) ============ */
+function deHistPlate(prefix){ return deCore(prefix, 7) + "H"; }   // Oldtimer: baza krótsza o 1, + „H” (łącznie ≤ 8)
+function exportPlate(prefix){                                                 // Ausfuhrkennzeichen: wyróżnik + 3–4 cyfry + spacja + litera (czerwony pas)
+  const area = prefix || pick(DE_AREAS);
+  const nd = (Math.random() < 0.65) ? 3 : 4;                                  // 3–4 cyfry, częściej 3
+  return area + "-" + deNumber(nd) + " " + pick(DE_LETTERS);                  // np. MKK-123 G, B-800 C
+}
+function dePlateMain(prefix){                                                 // główna zakładka DE: opcjonalny sufiks H / E
+  const h = document.getElementById("de-h"), e = document.getElementById("de-e");
+  const H = h && h.checked, E = e && e.checked;
+  let suf = "";
+  if (H && E) suf = Math.random() < 0.5 ? "H" : "E";
+  else if (H) suf = "H";
+  else if (E) suf = "E";
+  return suf ? deCore(prefix, 7) + suf : deCore(prefix, 8);
+}
+
+/* ============ SLOVENSKO ============ */
+const SK_DISTRICTS = [
+  "BA","BL","BT","BB","BJ","BN","BR","BS","BY","CA","DK","DS","DT","GA","GL","HC","HE","IL","KA","KE",
+  "KK","KM","KN","KS","LC","LE","LM","LV","MA","MI","ML","MT","MY","NR","NM","NO","NZ","PB","PD","PE",
+  "PK","PN","PO","PP","PT","PU","RA","RK","RS","RV","SA","SB","SC","SE","SI","SK","SL","SN","SO","SP",
+  "SV","TT","TN","TO","TR","TS","TV","VK","VT","ZA","ZC","ZH","ZM","ZV"
+];
+const SK_SET = new Set(SK_DISTRICTS);
+const SK_L = "ABCDEFGHIJKLMNOPRSTUVXYZ".split("");    // bez Q, W (i bez znaków słowackich)
+function skPlate(prefix){
+  const d = prefix || pick(SK_DISTRICTS);
+  return d + " " + numRange(1,999,3) + pick(SK_L) + pick(SK_L);   // BA 123AB
+}
+function skValidate(v){
+  if (v === "") return {ok:true, value:""};
+  if (!/^[A-Z]{2}$/.test(v)) return {ok:false, msg:"Enter a 2-letter district code (e.g. BA, KE)."};
+  if (!SK_SET.has(v)) return {ok:false, msg:"That isn’t an existing Slovak district code."};
+  return {ok:true, value:v};
+}
+
+/* ============ LIETUVA ============ */
+const LT_L = "ABCDEFGHIJKLMNOPRSTUVYZ".split("");     // bez Q, W, X
+function ltPlate(){ return pick(LT_L)+pick(LT_L)+pick(LT_L) + " " + numRange(0,999,3); }   // ABC 123
+
+/* ============ MAGYARORSZÁG (od VII 2022) ============ */
+const HU_VOW = "AEIOU".split("");
+const HU_CON = "BCDFGHJKLMNPRSTVZ".split("");          // spółgłoski (bez Q, W, X, Y)
+const HU_ALL = HU_VOW.concat(HU_CON);
+function huPlate(){
+  // pierwsza para: dwie samogłoski ALBO dwie spółgłoski
+  const first = Math.random() < 0.5
+    ? pick(HU_VOW) + pick(HU_VOW)
+    : pick(HU_CON) + pick(HU_CON);
+  const second = pick(HU_ALL) + pick(HU_ALL);
+  return first + " " + second + "-" + numRange(0,999,3);   // AE KT-214
+}
+/* stare (1990–2022): sekwencja od AAA-001. Od JDA-001 euroband, wcześniej flaga; ostatnia THW-647.
+   Reguły liter (za doprecyzowaniem):
+   • pierwsza litera nie może być O (mylona z 0),
+   • Q nie występuje w ogóle (mylone z O i 0),
+   • ostatnia litera nie może być O ani I — ale ta reguła obowiązuje dopiero od kombinacji po „AC”
+     (czyli AA*, AB*, AC* mogą jeszcze kończyć się na O/I). */
+const HUO_ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const HUO_L2  = "ABCDEFGHIJKLMNOPRSTUVWXYZ".split("");   // bez Q
+const HUO_L3  = "ABCDEFGHJKLMNPRSTUVWXYZ".split("");     // bez Q, O, I (reguła po AC)
+const HUO_L3E = "ABCDEFGHIJKLMNOPRSTUVWXYZ".split("");   // AA/AB/AC: O, I jeszcze dozwolone (bez Q)
+const HUO_FLAG_F = "ABCDEFGHIJ".split("");                // pierwsza litera flagi: A–J (bez O, Q)
+const HUO_EURO_F = "JKLMNPRST".split("");                 // pierwsza litera eurobandu: J–T (bez O, Q)
+const huoKey = (l1,l2,l3,n) => ((HUO_ABC.indexOf(l1)*26 + HUO_ABC.indexOf(l2))*26 + HUO_ABC.indexOf(l3))*1000 + n;
+const HUO_JDA = huoKey("J","D","A",1);       // pierwsza z eurobandem
+const HUO_THW = huoKey("T","H","W",647);     // ostatnia w starym formacie
+function huoMake(firstPool){
+  const l1 = pick(firstPool);
+  const l2 = pick(HUO_L2);
+  const early = (l1 === "A" && "ABC".includes(l2));       // przed/na „AC” — wyjątek dla O/I na końcu
+  const l3 = pick(early ? HUO_L3E : HUO_L3);
+  const n  = 1 + rnd(999);
+  return { s: l1 + l2 + l3 + "-" + pad(n,3), k: huoKey(l1,l2,l3,n) };
+}
+function huoEuroPlate(){
+  for (let t=0;t<400;t++){ const p = huoMake(HUO_EURO_F); if (p.k >= HUO_JDA && p.k <= HUO_THW) return p.s; }
+  return "JDA-001";
+}
+function huoFlagPlate(){
+  for (let t=0;t<400;t++){ const p = huoMake(HUO_FLAG_F); if (p.k < HUO_JDA) return p.s; }
+  return "AAA-001";
+}
+
+/* ============ ROMÂNIA ============ */
+const RO_COUNTIES = [
+  "AB","AR","AG","BC","BH","BN","BT","BV","BR","BZ","CS","CL","CJ","CT","CV","DB","DJ","GL","GR","GJ",
+  "HR","HD","IL","IS","IF","MM","MH","MS","NT","OT","PH","SM","SJ","SB","SV","TR","TM","TL","VS","VL","VN"
+];
+const RO_SET = new Set(RO_COUNTIES);
+const RO_L = "ABCDEFGHIJKLMNOPRSTUVWXYZ".split("");
+const RO_BAN = new Set(["CUR","PZD","MUE","PLM","SEX","KKK","PZM","BOU","CIU","MRT","PSD","PNL","USR"]);
+function roLetters(){
+  for (let t=0;t<50;t++){ const s = pick(RO_L)+pick(RO_L)+pick(RO_L); if(!RO_BAN.has(s)) return s; }
+  return "ABC";
+}
+function roPlate(prefix){
+  const c = prefix || (Math.random() < 0.12 ? "B" : pick(RO_COUNTIES));
+  if (c === "B"){                                       // Bukareszt: 2 lub 3 cyfry
+    const dig = Math.random() < 0.5 ? numRange(1,99,2) : numRange(100,999,3);
+    return "B " + dig + " " + roLetters();
+  }
+  return c + " " + numRange(1,99,2) + " " + roLetters();   // CJ 12 ABC
+}
+function roValidate(v){
+  if (v === "") return {ok:true, value:""};
+  if (v === "B") return {ok:true, value:"B"};
+  if (!/^[A-Z]{2}$/.test(v)) return {ok:false, msg:"Enter a county code (2 letters) or B for Bucharest."};
+  if (!RO_SET.has(v)) return {ok:false, msg:"That isn’t an existing Romanian county code."};
+  return {ok:true, value:v};
+}
+
+/* ============ ESPAÑA ============ */
+const ES_L = "BCDFGHJKLMNPRSTVWXYZ".split("");        // spółgłoski, bez samogłosek/Ñ/Q
+function esPlate(){ return numRange(0,9999,4) + " " + pick(ES_L)+pick(ES_L)+pick(ES_L); }   // 1234 BCD
+
+/* ============ ITALIA ============ */
+const IT_L = "ABCDEFGHJKLMNPRSTVWXYZ".split("");      // bez I, O, Q, U
+const IT_HF = IT_L.indexOf("H") * IT_L.length + IT_L.indexOf("F");   // górna granica serii = HF
+function itPlate(){
+  const ord = rnd(IT_HF + 1);                          // seria (2 litery) od AA do HF włącznie
+  const l1 = IT_L[Math.floor(ord / IT_L.length)];
+  const l2 = IT_L[ord % IT_L.length];
+  return l1 + l2 + " " + numRange(0,999,3) + pick(IT_L) + pick(IT_L);  // AB 123CD
+}
+
+/* ============ SCHWEIZ ============ */
+const CH_CANTONS = ["ZH","BE","LU","UR","SZ","OW","NW","GL","ZG","FR","SO","BS","BL","SH","AR","AI","SG","GR","AG","TG","TI","VD","VS","NE","GE","JU"];
+const CH_SET = new Set(CH_CANTONS);
+// mapa: kanton → litera herbu (font zamienia ją na herb kantonu); „!” = herb flagi Szwajcarii
+const CH_LAND = {
+  AG:"a", AI:"b", AR:"c", BE:"d", BL:"e", BS:"f", FR:"g", GE:"h", GL:"i", GR:"j",
+  JU:"k", LU:"l", NE:"m", NW:"n", OW:"o", SG:"p", SH:"r", SO:"s", SZ:"t", TG:"u",
+  TI:"w", UR:"y", VD:"z", VS:"x", ZG:"q", ZH:"v"
+};
+// jednorzędowy zapis: przednia@tylna. Tylna: „!” (flaga) + numer + litera herbu kantonu (bez spacji).
+function chPair(front){
+  const canton = front.split(" ")[0];
+  return front + "@!" + front + (CH_LAND[canton] || "");
+}
+function chPlate(prefix){
+  const c = prefix || pick(CH_CANTONS);
+  const len = 3 + rnd(4);                              // 3–6 cyfr
+  let num = digitNonZero(); for (let i=1;i<len;i++) num += String(rnd(10));
+  return c + " " + num;                                // ZH 123456
+}
+function chValidate(v){
+  if (v === "") return {ok:true, value:""};
+  if (!/^[A-Z]{2}$/.test(v)) return {ok:false, msg:"Enter a 2-letter canton code (e.g. ZH)."};
+  if (!CH_SET.has(v)) return {ok:false, msg:"That isn’t an existing Swiss canton."};
+  return {ok:true, value:v};
+}
+
+/* ============ SUOMI ============ */
+const FI_L = "ABCDEFGHIJKLMNOPRSTUVXYZ".split("");     // bez Q, W (i bez Å,Ä,Ö)
+function fiPlate(){ return pick(FI_L)+pick(FI_L)+pick(FI_L) + "-" + numRange(0,999,3); }   // ABC-123
+
+/* ============ UKRAINA ============ */
+const UA_L = "ABCEHIKMOPTX".split("");                 // 12 liter wspólnych z cyrylicą
+const UA_CODES = [
+  // 2004 (pierwsza litera A/B/C)
+  "AA","AB","AC","AE","AH","AI","AK","AM","AO","AP","AT","AX",
+  "BA","BB","BC","BE","BH","BI","BK","BM","BO","BP","BT","BX",
+  "CA","CB","CE",
+  // 2013 (warianty K/H/I)
+  "KA","KB","KC","KE","KH","KI","KK","KM","KO","KP","KT","KX",
+  "HA","HB","HC","HE","HH","HI","HK","HM","HO","HP","HT","HX",
+  "IA","IB","IE"
+];
+const UA_SET = new Set(UA_CODES);
+function uaPlate(prefix){
+  const c = prefix || pick(UA_CODES);
+  return c + " " + numRange(1,9999,4) + " " + pick(UA_L)+pick(UA_L);   // AA 1234 BC
+}
+function uaValidate(v){
+  if (v === "") return {ok:true, value:""};
+  if (!/^[A-Z]{2}$/.test(v)) return {ok:false, msg:"Enter a 2-letter oblast code (e.g. AA)."};
+  if (!UA_SET.has(v)) return {ok:false, msg:"That isn’t an existing Ukrainian oblast code."};
+  return {ok:true, value:v};
+}
+
+/* ============ HRVATSKA ============ */
+const HR_CODES = ["BJ","BM","ČK","DA","DE","DJ","DU","GS","IM","KA","KC","KR","KT","KŽ","MA","NA","NG","OG","OS","PU","PŽ","RI","SB","SK","SL","ST","ŠI","VK","VT","VU","VŽ","ZD","ZG","ŽU"];
+const HR_SET = new Set(HR_CODES);
+const HR_L = "ABCDEFGHIJKLMNOPRSTUVZ".split("");       // bez Q, W, X, Y
+const hrDisp  = s => s.replace(/Č/g,"c").replace(/Š/g,"s").replace(/Ž/g,"z");   // diakryty → małe litery (font zrobi „ptaszek”)
+const hrAscii = s => s.replace(/Č/g,"C").replace(/Š/g,"S").replace(/Ž/g,"Z");
+const HR_BY_ASCII = (()=>{ const m={}; for(const c of HR_CODES) m[hrAscii(c)] = c; return m; })();
+function hrPlate(prefix){
+  const c = prefix || pick(HR_CODES);
+  const dig = Math.random() < 0.5 ? numRange(1,999,3) : numRange(1,9999,4);
+  const let_ = Math.random() < 0.5 ? pick(HR_L) : pick(HR_L)+pick(HR_L);
+  return hrDisp(c + " " + dig + "-" + let_);           // Vz 123-A / ST 1234-AB
+}
+function hrValidate(v){
+  if (v === "") return {ok:true, value:""};
+  const code = HR_BY_ASCII[hrAscii(v)];                 // przyjmij wpis w formie ASCII (np. CK, ZU) lub z diakrytem
+  if (!code) return {ok:false, msg:"That isn’t an existing Croatian city code (e.g. ZG, ST, ČK)."};
+  return {ok:true, value:code};                         // do generatora idzie kod z diakrytem, wyjście zamieni na małe litery
+}
+
+/* ============ EESTI ============ */
+const EE_L = "ABCDEFGHIJKLMNOPRSTUVZ".split("");       // bez Q, W, X, Y
+function eePlate(){ return numRange(0,999,3) + " " + pick(EE_L)+pick(EE_L)+pick(EE_L); }   // 123 ABC
+
+/* ============ LATVIJA ============ */
+const LV_L = "ABCDEFGHIJKLMNOPRSTUVZ".split("");       // bez Q, W, X, Y
+function lvPlate(){
+  const len = Math.random() < 0.7 ? 4 : 3;             // najczęściej 4 cyfry
+  let num = digitNonZero(); for (let i=1;i<len;i++) num += String(rnd(10));
+  const sep = len === 3 ? "- " : "-";                   // przy 3 cyfrach: „LL- 000" ze spacją
+  return pick(LV_L)+pick(LV_L) + sep + num;            // AB-1234 / AB- 123
+}
+
+/* ============ PORTUGAL ============ */
+const PT_L = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");   // od 2020 pełny alfabet (doszły K, W, Y)
+function ptPlate(){ return pick(PT_L)+pick(PT_L) + "-" + numRange(0,99,2) + "-" + pick(PT_L)+pick(PT_L); }  // AA-00-AA
+
+/* ============ ELLÁDA (Grecja) ============ */
+const GR_L = "ABEZHIKMNOPTYX".split("");              // 14 liter wspólnych greka/łacina
+const GR_CODES = [
+  "AH","AI","AK","AM","AN","AP","AT","AX","AZ","BI","BO","EB","EE","EM","EP","EY","HA","HK","HM","HN","HP",
+  "IB","IE","IH","IK","IM","IN","IO","IP","IT","IZ","KA","KB","KE","KH","KI","KM","KN","KO","KP","KT","KX","KY","KZ",
+  "ME","MH","MI","MO","MY","NA","NB","NE","NH","NI","NM","NN","NO","NP","NT","NX","NY","NZ","OP","PA","PE","PI","PM",
+  "PN","PO","PP","PT","PZ","TP","XA","XI","XK","XN","YA","YB","YE","YH","YI","YK","YM","YN","YO","YP","YT","YX","YY","YZ",
+  "ZA","ZH","ZK","ZM","ZX","ZY","ZZ"
+];
+const GR_SET = new Set(GR_CODES);
+function grPlate(prefix){
+  const c = prefix || pick(GR_CODES);
+  return c + pick(GR_L) + " " + numRange(1000,9999,4);   // AXA 1234
+}
+function grValidate(v){
+  if (v === "") return {ok:true, value:""};
+  if (!/^[A-Z]{2}$/.test(v)) return {ok:false, msg:"Enter a 2-letter prefecture code (e.g. AX)."};
+  if (!GR_SET.has(v)) return {ok:false, msg:"That isn’t an existing Greek prefecture code."};
+  return {ok:true, value:v};
+}
+
+/* ============ LUXEMBOURG ============ */
+const LU_L = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+function luPlate(){ return pick(LU_L)+pick(LU_L) + " " + numRange(0,9999,4); }   // AB 1234 (wiodące zera OK)
+
+/* ============ SRBIJA (Serbia) ============ */
+const RS_L = "ABCDEFGHIJKLMNOPRSTUVXZ".split("");     // serbski łaciński + X, bez Q, W, Y
+const RS_CODES = [
+  "BG","NS","NI","KG","SU","ZR","PA","SO","KI","VŠ","VA","ŠA","LO","SM","PO","BO","ZA","JA","ĆU","KV","KŠ","ČA","UE","NP","LE","VR","PI","PK"
+];
+const RS_SET = new Set(RS_CODES);
+function rsPlate(prefix){
+  const c = prefix || pick(RS_CODES);
+  const dig = Math.random() < 0.5 ? numRange(1,999,3) : numRange(1,9999,4);
+  return c + " " + dig + "-" + pick(RS_L)+pick(RS_L);   // BG 123-AB
+}
+function rsValidate(v){
+  if (v === "") return {ok:true, value:""};
+  if (!RS_SET.has(v)) return {ok:false, msg:"That isn’t an existing Serbian city code (e.g. BG, NS, NI)."};
+  return {ok:true, value:v};
+}
+
+/* ============ FRANCE · FNI (system sprzed 2009) ============ */
+const FNI_L = "ABCDEFGHJKLMNPQRSTVWXYZ".split("");    // bez I, O, U
+const FR_DEPT = (()=>{ const a=[]; for(let d=1;d<=95;d++){ if(d===20) continue; a.push(pad(d,2)); } a.push("2A","2B"); return a; })();
+const FR_DEPT_SET = new Set(FR_DEPT);
+function fniPlate(prefix){
+  const dept = prefix || pick(FR_DEPT);
+  const num = 1 + rnd(9999);                           // 1..9999 (bez wiodących zer)
+  const ln = 2 + rnd(2);                                // 2 lub 3 litery
+  let letters=""; for(let i=0;i<ln;i++) letters += pick(FNI_L);
+  return num + " " + letters + " " + dept;              // 4586 XY 75
+}
+function fniValidate(v){
+  if (v === "") return {ok:true, value:""};
+  if (!FR_DEPT_SET.has(v)) return {ok:false, msg:"That isn’t an existing department number (e.g. 75, 13, 2A)."};
+  return {ok:true, value:v};
+}
+
+
+/* ============ POLSKA — rozróżnienie flagowe / unijne (dane a=granica flag, b=max) ============ */
+const PL_POOLS3 = ["L###","##LL","#L##","##L#","#LL#","LL##","#####","####L","###LL"];
+const PL_POOLS2 = ["#####","####L","###LL","#L###","#LL##"];
+const plIsD = c => c>="0" && c<="9";
+function plPat(s){ let r=""; for(const c of s) r += plIsD(c)?"#":"L"; return r; }
+function plWithin(s){ let a=0; for(const c of s) a = plIsD(c) ? a*10+(+c) : a*20+PL_VEH.indexOf(c); return a; }
+function plPsize(p){ let r=1; for(const c of p) r *= (c==="#"?10:20); return r; }
+function plGord(s,cl){ const P=cl===2?PL_POOLS2:PL_POOLS3; const i=P.indexOf(plPat(s)); if(i<0) return null; let b=0; for(let j=0;j<i;j++) b+=plPsize(P[j]); return b+plWithin(s); }
+function plDecode(ord,cl){ const P=cl===2?PL_POOLS2:PL_POOLS3; let o=ord;
+  for(const p of P){ const sz=plPsize(p); if(o<sz){ const rad=[...p].map(c=>c==="#"?10:20); const ch=new Array(p.length); let rem=o;
+    for(let k=rad.length-1;k>=0;k--){ const r=rad[k]; const v=rem%r; rem=Math.floor(rem/r); ch[k]=(p[k]==="#")?String(v):PL_VEH[v]; } return ch.join(""); } o-=sz; }
+  return null; }
+const plAllZero = s => [...s].some(plIsD) && ![...s].some(c=>plIsD(c)&&c!=="0");
+const PL_AB = (() => {
+  const m={};
+  for(const e of "BAU 31EK 55100;BIA 99VK 3487F;BI 84490 311LR;BBI 99EE 9M80;BGR V800 34490;BHA V999 HX74;BKL V100 37838;BL 19100 94221;BLM GN19 61602;BMN W250 32202;BSE R500 11VS;BSI 50AU 62M3;BSK 75GV 17874;BSU R150 28005;BS 22825 6300E;BWM 34FS 42106;BZA Y588 87U7;CAL 09KR 2VR8;CBR 35HV WR88;CBY 16VL 1116X;CB 8630G 923UA;CCH 59ER 5HP1;CGD 18AU 4AT9;CG 31518 8201G;CGR U558 34704;CIN 5H50 6454J;CLI 04FG 16343;CMG 46CC 7901A;CNA 88MA 41693;CRA Y646 1E87;CRY Y937 01V2;CSE 37AN 3AH1;CSW 04MJ 38003;CT 79142 568FF;CTR 73LX 64033;CTU 44EE 3SH8;CWA W130 2T12;CW 36208 7793J;CWL 61GR 43201;CZN 09GM 194CP;DBL 38MA 14770;DDZ 80MC 53397;DGL 32HG 83582;DGR W542 013CP;DJA 3C04 44319;DJ 28887 3554F;DJE V707 SM79;DKA 28EV 3X14;DKL 87XX 93903;DL 35232 5597J;DLE 60FF 67422;DLB 07CS 5K88;DLU 36FF 3750G;DLW 90CG 03000;DMI 32AE 45868;DOL YA06 4094G;DOA AA12 98765;DPL 86AM 52886;DST 1C23 32070;DSR 4C52 81993;DSW 4C18 7270F;DTR 90JC 3538C;DB 40852 6090M;DBA Y999 47545;DWL 91AT WE25;DW 440AJ 9YX80;DWR 36WY 3062W;DZA 76CY 5XC8;DZG 39LF 91011;DZL X125 25222;DX - 5997H;EBE 86RX 60723;EBR M456 9M84;EKU 68PM 50095;ELA 73FE 4CF3;ELE 87CC 3SF1;ELC 51FW 68698;ELW 95KJ 28132;EL 4014U 7RX96;EOP 56NH 9JG1;EPA 96RH 61805;EPJ 29EH 24096;EPI 20JK 16133;EP 27550 4596F;EPD 65CW 6HW1;ERA 52TT 66083;ERW 31CJ 7UW3;ESI 77NL 4046C;ES 16612 66725;ESK X110 77K1;ETM 66RG 52424;EWI 54JP 23084;EWE X372 1AV9;EZD 03HE 17128;EZG 1P69 7846F;FGW 25FU 39683;FG 43602 0229U;FKR 37EF 969FA;FMI 00175 78279;FNW 59MC 84027;FSL Y380 354CX;FSD 01XV 6605A;FSU T875 43483;FSW 32CM 333AA;FWS R679 09W6;FZ 49788 7431X;FZI 27MW 8850E;FZG 23HA 80587;FZA 37RP 98927;GBY 91KR 2221N;GCH 90MU 6765C;GCZ 15CH 10909;GD 7013H 1CV54;GDA 86MH 2349F;GA 0046C 617NP;GKA 55TE 4996G;GKS 01HY 12047;GKW 68HM LU86;GLE 33CX 200AK;GMB 70FT 1MR7;GND S740 08954;GPU 34GX TY84;GS 30021 2225H;GSL 02HF 98278;GSP W826 36G9;GST 82XA 8870F;GSZ R208 GU92;GTC 14GH 64210;GWE 5P25 7484X;KBC 74KR 7531A;KBR 69HH 29210;KCH 70NX 43864;KDA 23EJ 13336;KGR 91JW 21918;KRA 1VM8 008FT;KR 4311X 9YY22;KLI 30PT 1322J;KMI 39CA 5KK2;KMY 08RF 66337;KNS 5N80 8214W;KNT 20WS 6521F;KN 29730 9170K;KOL 33RK 59999;KOS 32YT 5435K;KPR 10AY 56R8;KSU 20HT TS95;KTA 3K32 8707M;KT 46110 9778K;KTT 30CU 25K9;KWA 79XN 1772E;KWI 81PJ 0205K;KK - 033CT;LBI 28MS 1424C;LB 19977 1611C;LBL 75LY 93200;LC 20562 2868A;LCH 50ES 92229;LHR 3J91 57299;LJA 13AE 33826;LKS 2E70 2510M;LKR 77KT 82284;LLB 7N01 94094;LUB 0067E 835AE;LU 2268C 810VM;LLE 6E13 61910;LLU 60LT 8123F;LOP 00263 69193;LPA W463 39797;LPU 16PP 1228E;LRA 9F16 59733;LRY 60EU XG34;LSW 9H38 59744;LTM 03GP 68616;LWL V110 8S18;LZA 96A6 0154F;LZ 21544 7249A;NBA Y954 46X9;NBR Y933 36740;NDZ 89EH 55432;NE 46653 6447M;NEB 00047 70764;NEL 9J95 75501;NGI 6F66 53553;NGO K544 05F3;NIL 91JV 99281;NKE 80CT 10183;NLI U222 3V07;NMR 76AE 27227;NNI R698 33893;NNM W736 34462;NOE T253 99YN;NOG N902 P999;NO 67737 503FA;NOL 70NG 7792G;NOS 7Y30 66802;NPI X058 37641;NSZ 90ER 13542;NWE H538 15277;OB 34660 1606G;OGL V671 RV02;OK 31398 6949E;OKL 58CH 62163;OKR 87CR 5SH2;ONA U155 38270;ONY 81WJ 71955;OOL 59FE 9TN6;OP 49101 6180X;OPO 98TS 76330;OPR 27EY 5EW6;OST 60FH AP95;PCH 27NU VH44;PCT 77MM 1275F;PGN GW57 574NK;PGS 99YY 81517;PGO 13FJ 67777;PJA 84HX 58079;PKA 92NJ 35350;PK 42077 8812U;PKE 03FH EW14;PKL 6M65 72777;PN 21722 9798F;PKO ? P596;PKN 95K8 7629K;PKS 80LR 71598;PKR 80LR 84679;PLE 99JK 52734;PL 29571 4616J;PMI 95CN 33514;PNT 26LP 0418E;POB 65GE 37405;POS KL70 1964L;POT 86CW 5YL4;PP 50727 2692W;PPL 20LY 23940;PO 640AF 9XX61;PZ 0525A 1AP25;POZ ? 99WW;PRA 95KF 25867;PSL 02GX 727EM;PSZ 88TC 8706E;PSR 83FE 4852F;PSE 13GE 72584;PTU 31LE 5540K;PWA 03LP 36364;PWL 58NV 81448;PWR 62NU 800HC;PZL 76FT 32236;PY - 6875S;RBI X441 19836;RBR 78CV 58539;RDE 98VP 3914A;RJA 66KX 5700H;RJS 07RK 20235;RKL 40AU 43196;RK 19022 87101;RKR 10KY 75991;RLS J410 23780;RLE 13CH 63186;RLU X728 HE99;RLA 76GK 74466;RMI 40RP 7504F;RNI 83EP XX44;RPR 22FM 60419;RP 19271 3151G;RPZ 96FH 75414;RRS 35FH 58656;RZE 9G13 5512H;RZ 59182 269JC;RSA 73HG 77900;RST 39JM 65486;RSR 90AX 40047;RT 14008 66121;RTA Y532 61001;SBE 17VY 1336K;SBI MJ12 613AU;SB 80508 375JA;SBL T397 82246;SY 48335 4401R;SH 33211 5001H;SCI JY82 7988N;SC 75394 723GF;SCZ 74UW 0071G;SD 40633 5926N;SG 05724 125FM;SGL 38TJ 40934;SJZ 24LJ RX64;SJ 29301 2052G;SK 8556F 9L946;SKL 42JX 71273;SLU 91HM RA58;SMI 77LG 59444;SM 25230 8100F;SMY 50HX 12099;SPI 16AE 31042;SPS 30RR 1197E;SRC 10LR 07312;SL 25089 0863L;SRS ? S999;SRB 04HG UT44;SR 51043 8125W;SI 21968 1153A;SO 78462 911AU;SW 14323 70897;STA 98WC 6832H;ST 44839 109AS;STY ? T697;SWD 7G60 5661E;SZ 51555 4322U;SZA ? 93SA;SZO 19FF 2YS8;SZY 06VF 3015C;TBU 52HX 32215;TJE 07JF 76455;TKA R273 CH52;TK 80094 508GL;TKI 6N96 2447V;TKN 47JG 67900;TOP 50CM 30725;TOS 38PE 0440A;TPI U101 NY90;TSA 10HL 6851H;TSK 81EY 62269;TST 73KV 9316A;TSZ 76EY 84883;TLW V282 13TM;WBR W173 67M6;WCI 50JS 072AC;WG 37109 8534M;WGS 32EU 7SX7;WGM 41MJ 5911V;WGR 23UF 83314;WKZ 03CC YU34;WL 47236 752AH;WLI T147 39633;WLS W401 38811;WMA U971 60765;WM 50505 7060V;WML 20GX 39050;WND 40JH 2003G;WOS 3T37 4100L;WO 17770 96032;WOR 2U90 94793;WOT 96SJ 4506E;WPI 9L01 6630R;WP 49313 9882U;WPL 85NA 0841C;WPN 62PA 43309;WPR 99E9 016MA;WPZ 03AU 61283;WPY 93AJ 54265;WPU 15AU 70180;WR 82831 980JR;WRA 09YM 5418M;WS 27504 4934K;WSI 85GR 60261;WSE 74HP 04877;WSC 87NU 121EU;WSK 31FH 35M9;WSZ U159 77H8;WB 72464 598EM;WA 30227 4544M;WD 57550 6499W;WE 6925G 8MC14;WU 43657 2725U;WF 72570 060EE;WH 23602 8665F;WI 6839E 862SF;WJ 50813 4865R;WK 17444 3068A;WN 64575 6826W;WT 27562 1549K;WY 72376 447FV;WZ 27976 099MF;WW 3109V 748CA;WX 38517 057YT;WWE 78HK 46E3;WWL 82M7 915CC;WWY 5L99 3454A;WZW T130 45520;WZU X624 8JA9;WZY 36KK 60848;ZBI W217 46518;ZCH W042 52803;ZDR 00505 62367;ZGL 00525 2802A;ZGY 36CY 54517;ZGR 81EW 16854;ZKA Y699 50201;ZKL 70MS 48899;ZK 44982 4525M;ZKO 23GG HM02;ZLO N606 37066;ZMY 46GN 414ES;ZPL 00478 9122A;ZPY V553 9S77;ZSL 98ES 66092;ZST 66NH 8962E;ZS 3666G 563WK;ZSZ 47FJ 52132;ZSD X544 50577;ZSW U066 41322;ZWA 61CK 70V4".split(";")){ const [code,a,b]=e.split(" "); const cl=code.length; const ordB=plGord(b,cl);
+    let ordA; if(a==="-") ordA=-1; else if(a==="?") ordA=Math.floor(ordB/2); else ordA=plGord(a,cl);
+    m[code]={cl,a,b,ordA,ordB}; }
+  return m;
+})();
+const PL_CODES = Object.keys(PL_AB);
+const PL_FLAG_CODES = PL_CODES.filter(c => PL_AB[c].a !== "-");
+function euPlate(prefix){
+  const c = prefix || PL_CODES[rnd(PL_CODES.length)]; const o=PL_AB[c]; if(!o) return "";
+  const lo=o.ordA+1, hi=o.ordB; let d,t=0;
+  do{ d=plDecode(lo+rnd(hi-lo+1), o.cl); } while(plAllZero(d) && ++t<25);
+  return c+" "+d;
+}
+function flagPlate(prefix){
+  const c = prefix || PL_FLAG_CODES[rnd(PL_FLAG_CODES.length)]; const o=PL_AB[c]; if(!o || o.a==="-") return "";
+  let d,t=0; do{ d=plDecode(rnd(o.ordA+1), o.cl); } while(plAllZero(d) && ++t<25);
+  return c+" "+d;
+}
+function plabValidate(v){
+  if(v==="") return {ok:true,value:""};
+  if(PL_AB[v]) return {ok:true,value:v};
+  return {ok:false, msg:"Tego wyróżnika nie ma na liście (nie generujemy go)."};
+}
+function plabValidateF(v){
+  if(v==="") return {ok:true,value:""};
+  if(!PL_AB[v]) return {ok:false, msg:"Tego wyróżnika nie ma na liście (nie generujemy go)."};
+  if(PL_AB[v].a==="-") return {ok:false, msg:"Ten wyróżnik nie ma tablic flagowych (tylko unijne)."};
+  return {ok:true,value:v};
+}
+
+
+/* ============ UI wiring ============ */
+function s3dEncode(plate){
+  const sp = plate.indexOf(" ");
+  if (sp < 0) return plate;
+  const code = plate.slice(0,sp);                    // wyróżnik — wielkie litery
+  const veh  = plate.slice(sp+1).toLowerCase();      // numer — litery małe, cyfry bez zmian
+  const nL = (veh.match(/[a-z]/g)||[]).length;
+  const join = s => s.split("").join(".");
+  if (code.length === 2){
+    if (nL === 0) return join(code + " " + veh);     // 2 lit. + 5 cyfr → kropki wszędzie
+    if (nL === 1) return code + " ." + join(veh);    // 2 lit. + 4 cyfry + litera → kropka po spacji + numer
+    return code + " " + join(veh);                   // 2 lit. + 3 cyfry + 2 litery → numer w kropkach
+  }
+  if (veh.length === 5) return code.toLowerCase() + " " + veh;   // 3 lit. + 5 znaków → bez kropek, wyróżnik też małymi
+  return code + ". ." + veh;                         // 3 lit. + 4 znaki → kropki wokół spacji
+}
+function s3dPrl(plate){
+  return plate.replace(" ","-").split("").join(".");             // PRL: spacja→myślnik, kropki między wszystkimi znakami
+}
+function s3dZab(plate){
+  const sp = plate.indexOf(" ");
+  if (sp < 0) return plate;
+  const code = plate.slice(0,sp);                    // wyróżnik — wielkie litery
+  const veh  = plate.slice(sp+1).toLowerCase();      // numer — litery małe
+  const nL = (veh.match(/[a-z]/g)||[]).length;
+  const join = s => s.split("").join(".");
+  if (code.length === 3){
+    if (nL === 0) return code + " ." + join(veh);    // 3 lit. + ## → kropka po spacji
+    return code + " " + join(veh);                   // 3 lit. + #A → bez kropki po spacji
+  }
+  if (nL === 0) return join(code + " " + veh);       // 2 lit. + ### → pełne kropki
+  return code + ". ." + join(veh);                   // 2 lit. + ##A → kropki wokół spacji
+}
+function s3dRow(row, plate){
+  const sp = plate.indexOf(" ");
+  const cl = sp<0 ? plate.length : sp;
+  const vl = sp<0 ? 0 : plate.length - sp - 1;
+  if (cl === 3 && vl === 5) return row.toLowerCase();          // 3 lit. + 5 znaków → małymi, bez kropek
+  const t = /[0-9]/.test(row) ? row.toLowerCase() : row;        // wiersz numeru → małe litery
+  return t.split("").join(".");                                 // kropki między znakami wiersza
+}
+
+/* ============ NIEMIECKIE — kodowanie S3D (>9 znaków ze spacjami/myślnikiem) ============ */
+const DE_S3D_DIG = {"1":"!","2":"%","3":"&","4":"*","5":"(","6":")","7":"+","8":";","9":":","0":"'"};
+const DE_UML_HI = {"Ä":"[","Ö":"]","Ü":"^"};   // duże umlauty (tryb ≤9)
+const DE_UML_LO = {"Ä":"{","Ö":"}","Ü":"~"};   // małe/wąskie umlauty (tryb S3D >9)
+function deSeal(plate){ const h=plate.indexOf("-"); return h>=0 ? h : plate.indexOf(" "); }
+function deRender(plate, sealChar){
+  const encode = plate.length > 9;                 // >9 znaków (ze spacją/myślnikiem) → S3D
+  const si = deSeal(plate);
+  let r="";
+  for (let i=0;i<plate.length;i++){
+    const c=plate[i];
+    if (i===si){ r+=sealChar; continue; }          // pozycja pieczęci: − / _ / =
+    if (!encode){ r += DE_UML_HI[c] || c; continue; }                // ≤9 → normalnie (wielkie, zwykłe cyfry)
+    r += DE_S3D_DIG[c] || DE_UML_LO[c] || (c===" " ? " " : c.toLowerCase());
+  }
+  return r;
+}
+function deRegularS3D(plate, two){                  // zwykłe/H/E: pseudo dwie linijki przód@tył (− / _)
+  const front = deRender(plate, "-");
+  const rear  = deRender(plate, "_");
+  if (!two) return front + "@" + rear;
+  const si = deSeal(plate);
+  return front + "@" + rear.slice(0, si+1) + "@" + rear.slice(si+1);   // tył łamany po wyróżniku
+}
+function deTuvS3D(plate){ return deRender(plate, "="); }   // eksport/kurzzeit: sam TÜV (=), bez przód@tył
+function deDinS3D(plate, two){                                                // DIN: bez przód/tył; jednowierszowo jeden ciąg
+  const s = deRender(plate, "-");
+  if (!two) return s;
+  const si = deSeal(plate);
+  return s + "@" + s.slice(0, si+1) + "@" + s.slice(si+1);                    // dwuwierszowo: całość@górny@dolny
+}
+
+function makeChips(container, lines){
+  container.innerHTML = "";
+  const style = container.dataset.style || "";     // "", "prl", "nl", "be", "dk", "export"
+  const bandless = (style === "prl" || style === "fni" || style === "din");   // bez eurobandu
+  const cc = container.dataset.cc;
+  const noStars = (style === "ch" || style === "ua" || style === "rs" || style === "huflag");   // pas bez gwiazd UE
+  const band = '<div class="band">'
+    + (style === "plflag" ? '<span class="plfl"></span>' : (noStars ? "" : '<span class="stars">★★★</span>'))
+    + '<span class="cc">'+cc+'</span></div>';
+  lines.slice(0, 24).forEach(line => {
+    const el = document.createElement("div");
+    el.className = "plate" + (style ? " " + style : "");
+    if (style === "kurz"){
+      el.innerHTML = '<div class="chars">'+ line.replaceAll(" ", "\u2009") +'</div>'
+        + '<div class="kurzband"></div>';
+    } else if (style === "deexp"){
+      el.innerHTML = '<div class="chars">'+ line.replaceAll(" ", "\u2009") +'</div>'
+        + '<div class="deexpband"></div>';
+    } else {
+      const chars = '<div class="chars">'+ line.replaceAll(" ", "\u2009") +'</div>';
+      el.innerHTML = bandless ? chars : band + chars;
+    }
+    container.appendChild(el);
+  });
+}
+
+/* podział pojedynczej tablicy na dwa rzędy (klucz = prefiks id, np. „pl” z „pl-out”) */
+const R2 = {
+  sp: s => { const i=s.indexOf(" "); return i<0?[s,""]:[s.slice(0,i), s.slice(i+1)]; },  // pierwszy odstęp
+  sp2:s => { const i=s.indexOf(" "); const j=s.indexOf(" ",i+1); return j<0?[s,""]:[s.slice(0,j), s.slice(j+1)]; }, // drugi odstęp
+  hy: s => { const i=s.indexOf("-"); return i<0?[s,""]:[s.slice(0,i), s.slice(i+1)]; },  // pierwszy myślnik
+  nl: s => { const p=s.split("-"); return [p[0], p.slice(1).join("-")]; },
+  bf: s => { const p=s.split("-"); return [p[0]+"-"+p[1], p[2]]; },                       // BE
+  hyk:s => { const i=s.indexOf("-"); return [s.slice(0,i+1), s.slice(i+1)]; },             // myślnik zostaje w górnej (DE, FR)
+  at: s => { const m=s.match(/^(\D+)(\d.*)$/); return m?[m[1], m[2]]:[s,""]; },             // AT: powiat+herb na górze, od 1. cyfry na dole
+  ch: s => { const [c,n]=s.split(" "); return ["!"+c+(CH_LAND[c]||""), n]; },               // CH: góra=!kanton+herb, dół=numer
+  it: s => { const [pre,rest]=s.split(" "); return [pre, rest.slice(0,3)+" "+rest.slice(3)]; }, // IT: góra=2 litery, dół=NNN␣XX
+  lv: s => { const p=s.split("-"); return [p[0], (p[1]||"").trim()]; }
+};
+const ROW2 = {
+  pl:"sp",plf:"sp",de:"hyk",prl:"sp",zab:"sp",nl:"nl",se:"sp",no:"sp",at:"at",be:"bf",cz:"sp",dk:"sp2",fr:"hyk",uk:"sp",
+  dex:"sp",dexp:"hyk",din:"hyk",fni:"sp",sk:"sp",lt:"sp",hu:"hy",huo:"hy",huf:"hy",ro:"sp2",es:"sp",it:"it",ch:"ch",
+  fi:"hy",ua:"sp",hr:"sp",ee:"sp",lv:"lv",pt:"hy",gr:"sp",lu:"sp",rs:"sp"
+};
+
+function wire(cfg){
+  const out   = document.getElementById(cfg.out);
+  const chips = document.getElementById(cfg.chips);
+  const note  = document.getElementById(cfg.note);
+  const count = document.getElementById(cfg.count);
+  const copied= document.getElementById(cfg.copied);
+  const pref  = cfg.pref ? document.getElementById(cfg.pref) : null;
+  const err   = cfg.err  ? document.getElementById(cfg.err)  : null;
+
+  function generate(){
+    let prefVal = "";
+    if (pref){
+      const raw = pref.value.trim().toUpperCase();
+      pref.value = raw;
+      const v = cfg.validate ? cfg.validate(raw) : {ok:true, value:raw};
+      if (err) err.textContent = v.ok ? "" : v.msg;
+      if (!v.ok){ out.value=""; chips.innerHTML=""; note.textContent=""; return; }
+      prefVal = v.value;
+    }
+
+    let n = parseInt(count.value, 10);
+    if (isNaN(n) || n < 1) n = 1;
+    if (n > 2000){ n = 2000; count.value = 2000; }
+
+    const seen = new Set();
+    const lines = [];
+    const singles = [];
+    const two = twoCb.checked;
+    const s3dOn = s3dCb && s3dCb.checked;
+    let guard = n * 80;
+    while (singles.length < n && guard-- > 0){
+      const p = cfg.plate(prefVal);
+      if (seen.has(p)) continue;
+      seen.add(p); singles.push(p);
+      if (s3dOn && cfg.s3dLine){ lines.push(cfg.s3dLine(p, two)); }
+      else if (s3dOn && two){ const r = splitter(p); lines.push(cfg.s3d(p) + "@" + s3dRow(r[0], p) + (cfg.topSpace?" ":"") + "@" + s3dRow(r[1], p)); }
+      else if (s3dOn){ lines.push(cfg.s3d(p)); }
+      else if (two){ const r = splitter(p); lines.push(p + "@" + r[0] + (cfg.topSpace?" ":"") + "@" + r[1]); }
+      else if (cfg.format1){ lines.push(cfg.format1(p)); }
+      else lines.push(p);
+    }
+    out.value = lines.join("\n");
+    note.textContent = singles.length + " unique" + (two ? " · two-row" : "");
+    makeChips(chips, singles);
+  }
+
+  const splitter = R2[ROW2[cfg.out.replace("-out","")] || "sp"];
+  const actions  = document.getElementById(cfg.gen).parentNode;
+  const twoLbl   = document.createElement("label");
+  twoLbl.className = "tworow";
+  const twoCb = document.createElement("input");
+  twoCb.type = "checkbox";
+  twoLbl.appendChild(twoCb);
+  twoLbl.appendChild(document.createTextNode(" Generate two-row sets"));
+  actions.appendChild(twoLbl);
+  twoCb.addEventListener("change", generate);
+  let s3dCb = null;
+  if (cfg.s3d || cfg.s3dLine){
+    const s3dLbl = document.createElement("label");
+    s3dLbl.className = "tworow";
+    s3dCb = document.createElement("input");
+    s3dCb.type = "checkbox";
+    s3dLbl.appendChild(s3dCb);
+    s3dLbl.appendChild(document.createTextNode(" Generate in S3D plate format"));
+    actions.appendChild(s3dLbl);
+    s3dCb.addEventListener("change", generate);
+  }
+
+  document.getElementById(cfg.gen).addEventListener("click", generate);
+  count.addEventListener("keydown", e => { if (e.key === "Enter") generate(); });
+  if (pref) pref.addEventListener("keydown", e => { if (e.key === "Enter") generate(); });
+
+  document.getElementById(cfg.copy).addEventListener("click", async () => {
+    if (!out.value) return;
+    try { await navigator.clipboard.writeText(out.value); }
+    catch(e){ out.select(); document.execCommand("copy"); }
+    copied.classList.add("show");
+    setTimeout(()=>copied.classList.remove("show"), 1400);
+  });
+
+  document.getElementById(cfg.dl).addEventListener("click", () => {
+    if (!out.value) return;
+    const blob = new Blob([out.value + "\n"], {type:"text/plain;charset=utf-8"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = cfg.file;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  return generate;
+}
+
+const genPLF = wire({
+  cc:"PL", out:"plf-out", chips:"plf-chips", err:"plf-err", note:"plf-note",
+  pref:"plf-pref", count:"plf-count", gen:"plf-gen", copy:"plf-copy", dl:"plf-dl",
+  copied:"plf-copied", file:"tablice-pl-flagowe.txt", validate:plabValidateF, plate:flagPlate, s3d:s3dEncode, topSpace:true
+});
+const genPL = wire({
+  cc:"PL", out:"pl-out", chips:"pl-chips", err:"pl-err", note:"pl-note",
+  pref:"pl-pref", count:"pl-count", gen:"pl-gen", copy:"pl-copy", dl:"pl-dl",
+  copied:"pl-copied", file:"tablice-pl-unijne.txt", validate:plabValidate, plate:euPlate, s3d:s3dEncode, topSpace:true
+});
+const genDE = wire({
+  cc:"D", out:"de-out", chips:"de-chips", err:"de-err", note:"de-note",
+  pref:"de-pref", count:"de-count", gen:"de-gen", copy:"de-copy", dl:"de-dl",
+  copied:"de-copied", file:"kennzeichen-de.txt", validate:deValidate, plate:dePlateMain, s3dLine:deRegularS3D
+});
+["de-h","de-e"].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener("change", genDE);});
+const genDEXP = wire({
+  cc:"D", out:"dexp-out", chips:"dexp-chips", err:"dexp-err", note:"dexp-note",
+  pref:"dexp-pref", count:"dexp-count", gen:"dexp-gen", copy:"dexp-copy", dl:"dexp-dl",
+  copied:"dexp-copied", file:"ausfuhr-de.txt", validate:kzValidate, plate:exportPlate, s3dLine:deTuvS3D
+});
+
+const genPRL = wire({
+  cc:"PL", out:"prl-out", chips:"prl-chips", err:"prl-err", note:"prl-note",
+  pref:"prl-pref", count:"prl-count", gen:"prl-gen", copy:"prl-copy", dl:"prl-dl",
+  copied:"prl-copied", file:"tablice-prl.txt", validate:prlValidate, plate:prlPlate, s3d:s3dPrl
+});
+const genZAB = wire({
+  out:"zab-out", chips:"zab-chips", err:"zab-err", note:"zab-note",
+  pref:"zab-pref", count:"zab-count", gen:"zab-gen", copy:"zab-copy", dl:"zab-dl",
+  copied:"zab-copied", file:"tablice-zabytkowe.txt", validate:plValidate, plate:zabPlate, s3d:s3dZab, topSpace:true
+});
+const genNL = wire({
+  out:"nl-out", chips:"nl-chips", note:"nl-note", count:"nl-count",
+  gen:"nl-gen", copy:"nl-copy", dl:"nl-dl", copied:"nl-copied",
+  file:"kenteken-nl.txt", plate:nlPlate
+});
+const genSE = wire({
+  out:"se-out", chips:"se-chips", note:"se-note", count:"se-count",
+  gen:"se-gen", copy:"se-copy", dl:"se-dl", copied:"se-copied",
+  file:"nummerskylt-se.txt", plate:sePlate
+});
+const genNO = wire({
+  out:"no-out", chips:"no-chips", err:"no-err", note:"no-note",
+  pref:"no-pref", count:"no-count", gen:"no-gen", copy:"no-copy", dl:"no-dl",
+  copied:"no-copied", file:"kjennemerke-no.txt", validate:noValidate, plate:noPlate
+});
+const genAT = wire({
+  out:"at-out", chips:"at-chips", err:"at-err", note:"at-note",
+  pref:"at-pref", count:"at-count", gen:"at-gen", copy:"at-copy", dl:"at-dl",
+  copied:"at-copied", file:"kennzeichen-at.txt", validate:atValidate, plate:atPlate
+});
+const genBE = wire({
+  out:"be-out", chips:"be-chips", note:"be-note", count:"be-count",
+  gen:"be-gen", copy:"be-copy", dl:"be-dl", copied:"be-copied",
+  file:"nummerplaat-be.txt", plate:bePlate
+});
+const genCZ = wire({
+  out:"cz-out", chips:"cz-chips", err:"cz-err", note:"cz-note",
+  pref:"cz-pref", count:"cz-count", gen:"cz-gen", copy:"cz-copy", dl:"cz-dl",
+  copied:"cz-copied", file:"znacky-cz.txt", validate:czValidate, plate:czPlate
+});
+const genDK = wire({
+  out:"dk-out", chips:"dk-chips", note:"dk-note", count:"dk-count",
+  gen:"dk-gen", copy:"dk-copy", dl:"dk-dl", copied:"dk-copied",
+  file:"nummerplade-dk.txt", plate:dkPlate
+});
+const genFR = wire({
+  out:"fr-out", chips:"fr-chips", note:"fr-note", count:"fr-count",
+  gen:"fr-gen", copy:"fr-copy", dl:"fr-dl", copied:"fr-copied",
+  file:"plaque-fr.txt", plate:frPlate
+});
+const genUK = wire({
+  out:"uk-out", chips:"uk-chips", err:"uk-err", note:"uk-note",
+  pref:"uk-pref", count:"uk-count", gen:"uk-gen", copy:"uk-copy", dl:"uk-dl",
+  copied:"uk-copied", file:"plates-uk.txt", validate:ukValidate, plate:ukPlate
+});
+["uk-yr-from","uk-yr-to"].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener("change", genUK);});
+const genDEX = wire({
+  out:"dex-out", chips:"dex-chips", err:"dex-err", note:"dex-note",
+  pref:"dex-pref", count:"dex-count", gen:"dex-gen", copy:"dex-copy", dl:"dex-dl",
+  copied:"dex-copied", file:"kurzzeit-de.txt", validate:kzValidate, plate:kurzPlate, s3dLine:deTuvS3D
+});
+const genDIN = wire({
+  out:"din-out", chips:"din-chips", err:"din-err", note:"din-note",
+  pref:"din-pref", count:"din-count", gen:"din-gen", copy:"din-copy", dl:"din-dl",
+  copied:"din-copied", file:"kennzeichen-de-din.txt", validate:deValidate, plate:dinPlate, s3dLine:deDinS3D
+});
+const genFNI = wire({
+  out:"fni-out", chips:"fni-chips", err:"fni-err", note:"fni-note",
+  pref:"fni-pref", count:"fni-count", gen:"fni-gen", copy:"fni-copy", dl:"fni-dl",
+  copied:"fni-copied", file:"plaque-fr-fni.txt", validate:fniValidate, plate:fniPlate
+});
+const genSK = wire({
+  out:"sk-out", chips:"sk-chips", err:"sk-err", note:"sk-note",
+  pref:"sk-pref", count:"sk-count", gen:"sk-gen", copy:"sk-copy", dl:"sk-dl",
+  copied:"sk-copied", file:"tabulky-sk.txt", validate:skValidate, plate:skPlate
+});
+const genLT = wire({
+  out:"lt-out", chips:"lt-chips", note:"lt-note", count:"lt-count",
+  gen:"lt-gen", copy:"lt-copy", dl:"lt-dl", copied:"lt-copied",
+  file:"numeriai-lt.txt", plate:ltPlate
+});
+const genHU = wire({
+  out:"hu-out", chips:"hu-chips", note:"hu-note", count:"hu-count",
+  gen:"hu-gen", copy:"hu-copy", dl:"hu-dl", copied:"hu-copied",
+  file:"rendszam-hu.txt", plate:huPlate
+});
+const genHUO = wire({
+  out:"huo-out", chips:"huo-chips", note:"huo-note", count:"huo-count",
+  gen:"huo-gen", copy:"huo-copy", dl:"huo-dl", copied:"huo-copied",
+  file:"rendszam-hu-regi.txt", plate:huoEuroPlate
+});
+const genHUF = wire({
+  out:"huf-out", chips:"huf-chips", note:"huf-note", count:"huf-count",
+  gen:"huf-gen", copy:"huf-copy", dl:"huf-dl", copied:"huf-copied",
+  file:"rendszam-hu-regi-zaszlo.txt", plate:huoFlagPlate
+});
+const genES = wire({
+  out:"es-out", chips:"es-chips", note:"es-note", count:"es-count",
+  gen:"es-gen", copy:"es-copy", dl:"es-dl", copied:"es-copied",
+  file:"matricula-es.txt", plate:esPlate
+});
+const genIT = wire({
+  out:"it-out", chips:"it-chips", note:"it-note", count:"it-count",
+  gen:"it-gen", copy:"it-copy", dl:"it-dl", copied:"it-copied",
+  file:"targa-it.txt", plate:itPlate
+});
+const genCH = wire({
+  out:"ch-out", chips:"ch-chips", err:"ch-err", note:"ch-note",
+  pref:"ch-pref", count:"ch-count", gen:"ch-gen", copy:"ch-copy", dl:"ch-dl",
+  copied:"ch-copied", file:"kontrollschild-ch.txt", validate:chValidate, plate:chPlate, format1:chPair
+});
+const genFI = wire({
+  out:"fi-out", chips:"fi-chips", note:"fi-note", count:"fi-count",
+  gen:"fi-gen", copy:"fi-copy", dl:"fi-dl", copied:"fi-copied",
+  file:"rekisterikilpi-fi.txt", plate:fiPlate
+});
+const genUA = wire({
+  out:"ua-out", chips:"ua-chips", err:"ua-err", note:"ua-note",
+  pref:"ua-pref", count:"ua-count", gen:"ua-gen", copy:"ua-copy", dl:"ua-dl",
+  copied:"ua-copied", file:"nomery-ua.txt", validate:uaValidate, plate:uaPlate
+});
+const genHR = wire({
+  out:"hr-out", chips:"hr-chips", err:"hr-err", note:"hr-note",
+  pref:"hr-pref", count:"hr-count", gen:"hr-gen", copy:"hr-copy", dl:"hr-dl",
+  copied:"hr-copied", file:"tablice-hr.txt", validate:hrValidate, plate:hrPlate
+});
+const genEE = wire({
+  out:"ee-out", chips:"ee-chips", note:"ee-note", count:"ee-count",
+  gen:"ee-gen", copy:"ee-copy", dl:"ee-dl", copied:"ee-copied",
+  file:"numbrimark-ee.txt", plate:eePlate
+});
+const genLV = wire({
+  out:"lv-out", chips:"lv-chips", note:"lv-note", count:"lv-count",
+  gen:"lv-gen", copy:"lv-copy", dl:"lv-dl", copied:"lv-copied",
+  file:"numurzime-lv.txt", plate:lvPlate
+});
+const genPT = wire({
+  out:"pt-out", chips:"pt-chips", note:"pt-note", count:"pt-count",
+  gen:"pt-gen", copy:"pt-copy", dl:"pt-dl", copied:"pt-copied",
+  file:"matricula-pt.txt", plate:ptPlate
+});
+const genGR = wire({
+  out:"gr-out", chips:"gr-chips", err:"gr-err", note:"gr-note",
+  pref:"gr-pref", count:"gr-count", gen:"gr-gen", copy:"gr-copy", dl:"gr-dl",
+  copied:"gr-copied", file:"pinakides-gr.txt", validate:grValidate, plate:grPlate
+});
+const genLU = wire({
+  out:"lu-out", chips:"lu-chips", note:"lu-note", count:"lu-count",
+  gen:"lu-gen", copy:"lu-copy", dl:"lu-dl", copied:"lu-copied",
+  file:"plaque-lu.txt", plate:luPlate
+});
+const genRS = wire({
+  out:"rs-out", chips:"rs-chips", err:"rs-err", note:"rs-note",
+  pref:"rs-pref", count:"rs-count", gen:"rs-gen", copy:"rs-copy", dl:"rs-dl",
+  copied:"rs-copied", file:"tablice-rs.txt", validate:rsValidate, plate:rsPlate
+});
+const genRO = wire({
+  out:"ro-out", chips:"ro-chips", err:"ro-err", note:"ro-note",
+  pref:"ro-pref", count:"ro-count", gen:"ro-gen", copy:"ro-copy", dl:"ro-dl",
+  copied:"ro-copied", file:"placute-ro.txt", validate:roValidate, plate:roPlate
+});
+
+/* ---- tabs ---- */
+const tabs = {
+  pl:["tab-pl","panel-pl"], de:["tab-de","panel-de"], prl:["tab-prl","panel-prl"], zab:["tab-zab","panel-zab"],
+  nl:["tab-nl","panel-nl"], se:["tab-se","panel-se"], no:["tab-no","panel-no"],
+  at:["tab-at","panel-at"], be:["tab-be","panel-be"], cz:["tab-cz","panel-cz"],
+  dk:["tab-dk","panel-dk"], fr:["tab-fr","panel-fr"], uk:["tab-uk","panel-uk"],
+  dex:["tab-dex","panel-dex"], din:["tab-din","panel-din"], fni:["tab-fni","panel-fni"], dexp:["tab-dexp","panel-dexp"], sk:["tab-sk","panel-sk"],
+  lt:["tab-lt","panel-lt"], hu:["tab-hu","panel-hu"], huo:["tab-huo","panel-huo"], ro:["tab-ro","panel-ro"],
+  es:["tab-es","panel-es"], it:["tab-it","panel-it"], ch:["tab-ch","panel-ch"],
+  fi:["tab-fi","panel-fi"], ua:["tab-ua","panel-ua"], hr:["tab-hr","panel-hr"],
+  ee:["tab-ee","panel-ee"], lv:["tab-lv","panel-lv"], pt:["tab-pt","panel-pt"],
+  gr:["tab-gr","panel-gr"], lu:["tab-lu","panel-lu"], rs:["tab-rs","panel-rs"]
+};
+function selectTab(key){
+  for (const [k,[tabId,panelId]] of Object.entries(tabs)){
+    const on = k === key;
+    document.getElementById(tabId).setAttribute("aria-selected", on);
+    document.getElementById(panelId).hidden = !on;
+  }
+}
+Object.keys(tabs).forEach(k => {
+  document.getElementById(tabs[k][0]).addEventListener("click", () => selectTab(k));
+});
+
+/* start */
+genPL(); genPLF(); genDE(); genPRL(); genZAB(); genNL(); genSE(); genNO(); genAT(); genBE(); genCZ();
+genDK(); genFR(); genUK(); genDEX(); genDEXP(); genDIN(); genFNI(); genSK(); genLT(); genHU(); genHUO(); genHUF(); genRO();
+genES(); genIT(); genCH(); genFI(); genUA(); genHR();
+genEE(); genLV(); genPT(); genGR(); genLU(); genRS();
+</script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SobolOMSI Tools</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --panel: #ffffff;
+      --text: #181a1f;
+      --muted: #5c6370;
+      --border: #d8dce3;
+      --accent: #1f6feb;
+      --accent-hover: #1858c0;
+      --badge-bg: #e8f0fe;
+      --badge-text: #174ea6;
+      --shadow: 0 4px 18px rgba(16, 24, 40, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #15181c;
+        --panel: #1e2228;
+        --text: #e6e8ec;
+        --muted: #9aa2b1;
+        --border: #303640;
+        --accent: #58a6ff;
+        --accent-hover: #79b8ff;
+        --badge-bg: #1c2c44;
+        --badge-text: #8ab4f8;
+        --shadow: 0 6px 24px rgba(0, 0, 0, 0.32);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+    .wrap {
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+      flex: 1 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(26px, 4vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      max-width: 60ch;
+    }
+    .lang {
+      display: flex;
+      gap: 6px;
+    }
+    .lang button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lang button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .badge {
+      align-self: flex-start;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 650;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      flex: 1 1 auto;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: transparent;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+    }
+    .btn.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 16px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>SobolOMSI Tools</h1>
+        <p class="subtitle" data-pl="Zestaw narzędzi przeglądarkowych do tworzenia tekstur i zasobów dla OMSI / openOMSI." data-en="Browser-based tools for creating textures and assets for OMSI / openOMSI."></p>
+      </div>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="pl" class="active">PL</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <article class="card">
+        <span class="badge" data-pl="Znaki drogowe" data-en="Road signs"></span>
+        <h2 data-pl="PolRoad – edytor znaków kat. E, F, R" data-en="PolRoad – Polish Road Signs Editor"></h2>
+        <p data-pl="Generator polskich drogowskazów, tablic przeddrogowskazowych, znaków F oraz szlaków rowerowych R zgodny z rozporządzeniem, z wbudowanym fontem Drogowskaz." data-en="Editor for Polish directional, informational (F), and cycling (R) road signs with built-in Drogowskaz font and dimension validation."></p>
+        <div class="actions">
+          <a class="btn primary" href="polish-road-signs-generator/index.html" data-pl="Otwórz edytor" data-en="Open editor"></a>
+          <a class="btn" href="https://github.com/sobolx30/SobolOMSI-Tools/blob/main/polish-road-signs-generator/README.md" target="_blank" rel="noopener" data-pl="Dokumentacja" data-en="Docs"></a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge" data-pl="Tablice rejestracyjne" data-en="Licence plates"></span>
+        <h2 data-pl="Generator numerów rejestracyjnych" data-en="Licence Plate Number Generator"></h2>
+        <p data-pl="Generator europejskich numerów i podglądu tablic rejestracyjnych w wersji polskiej oraz angielskiej." data-en="European licence plate number and preview generator available in Polish and English versions."></p>
+        <div class="actions">
+          <a class="btn primary" href="license-plates-generator/generator-tablic-PL.html" data-pl="Wersja PL" data-en="Polish (PL)"></a>
+          <a class="btn" href="license-plates-generator/generator-tablic-EN.html" data-pl="Wersja EN" data-en="English (EN)"></a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge" data-pl="Oświetlenie" data-en="Headlights"></span>
+        <h2 data-pl="Generator cookie reflektora" data-en="Headlight Cookie Generator"></h2>
+        <p data-pl="Narzędzie do projektowania tekstur cookie reflektorów dla openOMSI z podglądem rzutu światła na drogę/ścianę i eksportem PNG 8/16-bit." data-en="Headlight cookie texture generator for openOMSI with road/wall light simulation and 8/16-bit PNG export."></p>
+        <div class="actions">
+          <a class="btn primary" href="beam-cookie/beam_cookie_tool.html" data-pl="Otwórz generator" data-en="Open generator"></a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <footer>
+    <span>SobolOMSI-Tools &middot; MIT License &middot; <a href="https://github.com/sobolx30/SobolOMSI-Tools" target="_blank" rel="noopener">GitHub</a></span>
+  </footer>
+
+  <script>
+    (function () {
+      const buttons = document.querySelectorAll('.lang button');
+      const nodes = document.querySelectorAll('[data-pl][data-en]');
+
+      function setLang(lang) {
+        document.documentElement.lang = lang;
+        buttons.forEach(btn => btn.classList.toggle('active', btn.dataset.lang === lang));
+        nodes.forEach(el => { el.textContent = el.dataset[lang]; });
+        try { localStorage.setItem('sobolomsi_lang', lang); } catch (_) {}
+      }
+
+      buttons.forEach(btn => btn.addEventListener('click', () => setLang(btn.dataset.lang)));
+
+      let initial = 'pl';
+      try {
+        const saved = localStorage.getItem('sobolomsi_lang');
+        if (saved === 'pl' || saved === 'en') initial = saved;
+        else if (navigator.language && !navigator.language.toLowerCase().startsWith('pl')) initial = 'en';
+      } catch (_) {}
+      setLang(initial);
+    })();
+  </script>
+</body>
+</html>
