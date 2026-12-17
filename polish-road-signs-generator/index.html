@@ -192,14 +192,14 @@ const PRESETS = [
 // rodzaje znaków z numerem drogi
 const SK = {
   E15a:{n:'E-15a – droga krajowa',       bg:COL.red,   fg:COL.white, fr:COL.white},
-  E15f:{n:'E-15f – krajowa 10 t',        bg:COL.red,   fg:COL.white, fr:COL.white, fr2:COL.black},
-  E15g:{n:'E-15g – krajowa 8 t',         bg:COL.red,   fg:COL.white, fr:COL.black},
   E15b:{n:'E-15b – droga wojewódzka',    bg:COL.yellow,fg:COL.black, fr:COL.black},
-  E15e:{n:'E-15e – wojewódzka 10 t',     bg:COL.yellow,fg:COL.black, fr:COL.white, chk:COL.black},
-  E15h:{n:'E-15h – wojewódzka 11,5 t',   bg:COL.yellow,fg:COL.black, fr:COL.white},
   E15c:{n:'E-15c – autostrada (A)',      bg:COL.red,   fg:COL.white, fr:COL.white, pre:'A', mini:'D9'},
   E15cP:{n:'E-15c – autostrada płatna (A + „Płatna”)', bg:COL.red, fg:COL.white, fr:COL.white, pre:'A', mini:'D9', toll:true},
   E15d:{n:'E-15d – droga ekspresowa (S)',bg:COL.red,   fg:COL.white, fr:COL.white, pre:'S', mini:'D7'},
+  E15e:{n:'E-15e – wojewódzka 10 t',     bg:COL.yellow,fg:COL.black, fr:COL.white, chk:COL.black},
+  E15f:{n:'E-15f – krajowa 10 t',        bg:COL.red,   fg:COL.white, fr:COL.white, chk:COL.black},
+  E15g:{n:'E-15g – krajowa 8 t',         bg:COL.red,   fg:COL.white, fr:COL.black},
+  E15h:{n:'E-15h – wojewódzka 11,5 t',   bg:COL.yellow,fg:COL.black, fr:COL.white},
   E16: {n:'E-16 – szlak międzynarodowy', bg:COL.green, fg:COL.white, fr:COL.white, pre:'E'},
 };
 
@@ -585,8 +585,12 @@ function drawShield(ctx, el){
   const L = shieldLayout(el), {R,K} = L, x = el.x, y = el.y, o = R.o, r = SH_R;
   ctx.fillStyle = K.fr; rrect(ctx, x, y, L.w, L.h, r); ctx.fill();
   if (K.fr2){ ctx.fillStyle = K.fr2; rrect(ctx, x+o/2, y+o/2, L.w-o, L.h-o, r-o/2); ctx.fill(); }
-  if (K.chk){ // ramka w szachownicę (E-15e)
-    ctx.save(); ctx.strokeStyle = K.chk; ctx.lineWidth = o; ctx.setLineDash([o*1.6, o*1.6]); rrect(ctx, x+o/2, y+o/2, L.w-o, L.h-o, r-o/2); ctx.stroke(); ctx.restore(); }
+  if (K.chk){ // ramka w szachownicę (E-15e, E-15f – rys. 9.5.49): pola o × o na prostych odcinkach ramki, czarne na obu końcach (nieparzysta liczba pól),
+    // narożniki białe – odcinki zaczynają się d ≈ 2,3 o od krawędzi pionowej i c ≈ 1,95 o od poziomej (przy o = 20: 46 / 39 mm), nie bliżej niż łuk narożnika
+    const dx = Math.max(2.3*o, r + o/2), dy = Math.max(1.95*o, r + o/2); ctx.fillStyle = K.chk;
+    const run = (len, cb) => { let n = Math.max(1, Math.round(len/o)); if (n % 2 === 0) n += (len/o > n ? 1 : -1); n = Math.max(1, n); const cl = len/n; for (let i=0; i<n; i+=2) cb(i*cl, cl); };
+    run(L.w - 2*dx, (s0, cl)=>{ ctx.fillRect(x + dx + s0, y, cl, o); ctx.fillRect(x + dx + s0, y + L.h - o, cl, o); });
+    run(L.h - 2*dy, (s0, cl)=>{ ctx.fillRect(x, y + dy + s0, o, cl); ctx.fillRect(x + L.w - o, y + dy + s0, o, cl); }); }
   const ri = Math.max(0, r-o);
   if (L.mini){
     const mx = x+o, my = y+o, mw = L.miniW-2*o, mh = R.h-2*o;
