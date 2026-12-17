@@ -194,8 +194,10 @@ const SK = {
   E15a:{n:'E-15a – droga krajowa',       bg:COL.red,   fg:COL.white, fr:COL.white},
   E15b:{n:'E-15b – droga wojewódzka',    bg:COL.yellow,fg:COL.black, fr:COL.black},
   E15c:{n:'E-15c – autostrada (A)',      bg:COL.red,   fg:COL.white, fr:COL.white, pre:'A', mini:'D9'},
+  E15cN:{n:'E-15c – autostrada (A), bez piktogramu D-9', bg:COL.red, fg:COL.white, fr:COL.white, pre:'A', mot:true}, // spotykane w terenie
   E15cP:{n:'E-15c – autostrada płatna (A + „Płatna”)', bg:COL.red, fg:COL.white, fr:COL.white, pre:'A', mini:'D9', toll:true},
   E15d:{n:'E-15d – droga ekspresowa (S)',bg:COL.red,   fg:COL.white, fr:COL.white, pre:'S', mini:'D7'},
+  E15dN:{n:'E-15d – droga ekspresowa (S), bez piktogramu D-7', bg:COL.red, fg:COL.white, fr:COL.white, pre:'S'}, // spotykane w terenie
   E15e:{n:'E-15e – wojewódzka 10 t',     bg:COL.yellow,fg:COL.black, fr:COL.white, chk:COL.black},
   E15f:{n:'E-15f – krajowa 10 t',        bg:COL.red,   fg:COL.white, fr:COL.white, chk:COL.black},
   E15g:{n:'E-15g – krajowa 8 t',         bg:COL.red,   fg:COL.white, fr:COL.black},
@@ -560,11 +562,21 @@ function drawEl(ctx, el, PR){
         ctx.fillStyle = el.bg; ctx.beginPath(); ctx.moveTo(g.x0 + e + ri, yt); ctx.lineTo(xF - Rb, yt);
         ctx.arc(xF - Rb, g.y0 - Rb, Rb + e, A90, 0, true); ctx.lineTo(xF + e + 1, g.y1 + Rb); ctx.arc(xF - Rb, g.y1 + Rb, Rb + e, 0, -A90, true);
         ctx.lineTo(g.x0 + e + ri, yb); ctx.arcTo(g.x0 + e, yb, g.x0 + e, yb - ri, ri); ctx.lineTo(g.x0 + e, yt + ri); ctx.arcTo(g.x0 + e, yt, g.x0 + e + ri, yt, ri); ctx.closePath(); ctx.fill(); ctx.restore();
+      } else if (el.glue && el.dock==='br'){ // pole odległości przyklejone w prawy dolny róg (jak na E-2d): linie górna i lewa wchodzą w ramkę tablicy wyobleniem Rf
+        // z obu stron linii, prawa i dolna ramka pola = ramka tablicy (narożnik prawy dolny jak narożnik ramki tablicy)
+        const X0 = g.x0, Y0 = g.y0, X1 = g.x1, Y1 = g.y1, rc = Math.max(0, p.r - p.c), Rf = Math.max(r, 2*e), A90 = Math.PI/2;
+        ctx.fillStyle = el.fr; ctx.beginPath(); ctx.roundRect(X0, Y0, w, h, [r, 0, rc, 0]); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(X1, Y0 - Rf); ctx.lineTo(X1, Y0); ctx.lineTo(X1 - Rf - e, Y0); ctx.arc(X1 - e - Rf, Y0 - Rf, Rf, A90, 0, true); ctx.closePath(); ctx.fill(); // nad linią górną
+        ctx.beginPath(); ctx.moveTo(X0 - Rf, Y1); ctx.lineTo(X0, Y1); ctx.lineTo(X0, Y1 - e - Rf); ctx.arc(X0 - Rf, Y1 - e - Rf, Rf, 0, A90, false); ctx.closePath(); ctx.fill(); // na lewo od linii lewej
+        ctx.fillStyle = el.bg; ctx.beginPath(); ctx.roundRect(X0 + e, Y0 + e, w - 2*e, h - 2*e, [Math.max(0, r - e), 0, Math.max(0, rc - e), 0]); ctx.fill();
+        ctx.fillStyle = el.fr; // wyoblenia od środka pola: linia górna ↔ ramka prawa, linia lewa ↔ ramka dolna
+        ctx.beginPath(); ctx.moveTo(X1 - e, Y0 + e + Rf); ctx.lineTo(X1 - e, Y0 + e); ctx.lineTo(X1 - e - Rf, Y0 + e); ctx.arc(X1 - e - Rf, Y0 + e + Rf, Rf, -A90, 0, false); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(X0 + e + Rf, Y1 - e); ctx.lineTo(X0 + e, Y1 - e); ctx.lineTo(X0 + e, Y1 - e - Rf); ctx.arc(X0 + e + Rf, Y1 - e - Rf, Rf, Math.PI, A90, true); ctx.closePath(); ctx.fill();
       } else {
       if (e>0){ ctx.fillStyle = el.fr; rrect(ctx, g.x0, g.y0, w, h, r); ctx.fill(); }
       ctx.fillStyle = el.bg; rrect(ctx, g.x0+e, g.y0+e, w-2*e, h-2*e, Math.max(0,r-e)); ctx.fill(); }
       if (el.text){
-        const tb = textBlock(el.text, el.d, p.prism, 10), gr = el.d/6;
+        const tb = textBlock(el.text, el.td || el.d, p.prism, 10), gr = el.d/6;
         const ix0 = g.x0+e, iw = w-2*e;
         let tx = el.align==='left' ? ix0 + el.padH*gr : el.align==='right' ? ix0+iw-el.padH*gr-tb.w : ix0 + (iw-tb.w)/2;
         const ty = g.y0 + (h - tb.h)/2;
@@ -575,7 +587,7 @@ function drawEl(ctx, el, PR){
   }
 }
 function panelTextRect(el, PR){
-  const p=P(), g = geom(el, PR), w=g.x1-g.x0, h=g.y1-g.y0, e = el.fw ?? p.e, tb = textBlock(el.text, el.d, p.prism, 10), gr = el.d/6;
+  const p=P(), g = geom(el, PR), w=g.x1-g.x0, h=g.y1-g.y0, e = el.fw ?? p.e, tb = textBlock(el.text, el.td || el.d, p.prism, 10), gr = el.d/6;
   const ix0 = g.x0+e, iw = w-2*e;
   const tx = el.align==='left' ? ix0 + el.padH*gr : el.align==='right' ? ix0+iw-el.padH*gr-tb.w : ix0 + (iw-tb.w)/2;
   const ty = g.y0 + (h - tb.h)/2;
@@ -902,7 +914,7 @@ const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const view = {s:0.3, ox:60, oy:60};
 let issues = [];
 let guides = [];
-function resize(){ const r = cv.getBoundingClientRect(); cv.width = r.width*devicePixelRatio; cv.height = r.height*devicePixelRatio; draw(); }
+function resize(){ if (!S) return; const r = cv.getBoundingClientRect(); cv.width = r.width*devicePixelRatio; cv.height = r.height*devicePixelRatio; draw(); }
 function toWorld(sx, sy){ return [(sx - view.ox)/view.s, (sy - view.oy)/view.s]; }
 function draw(){
   invalidate();
@@ -1233,18 +1245,28 @@ const BGC = {green:COL.green, blue:COL.blue, white:COL.white};
 const DIRS = [[0,'↑ na wprost'],[-45,'↖ skośnie w lewo'],[-90,'← w lewo'],[-135,'↙ w lewo, wstecz'],[45,'↗ skośnie w prawo'],[90,'→ w prawo'],[135,'↘ w prawo, wstecz']];
 const DIRS_ARC = [['c90','↱ łukiem zjazdu w prawo (rys. 9.5.15)'],['c45','↱ łukiem zjazdu skośnie w prawo'],['c-90','↰ łukiem zjazdu w lewo'],['c-45','↰ łukiem zjazdu skośnie w lewo']];
 const ARR_ANG = {'0':270,'-45':225,'-90':180,'-135':135,'45':315,'90':0,'135':45};
+// pismo odległości w polu w rogu: w połowie między d pola a stopniem mniejszym (jak na E-2d, wg tablic w terenie)
+const kmTd = d => Math.round((d + lgDown(d))/2);
 const lgDown = d => { const i = LG.findIndex(x=>x[1]===d); return i>0 ? LG[i-1][1] : d; };
 const wLines = s => String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
 // „S7 E77 412 A4” → znaki z numerem drogi (1–2 cyfry: krajowa E-15a, 3–4 cyfry: wojewódzka E-15b)
+// wiersz nazwy, przy którym stoi numer: 0 – wg „Położenia nr”, 2 – przy 2. nazwie, '1-3' – wyśrodkowany względem wierszy 1–3, 'all' – względem wszystkich
+const lnNorm = v => { const t = String(v ?? '').trim().toLowerCase(); if (t==='all' || t==='wsz') return 'all';
+  const m = /^(\d+)\s*-\s*(\d+)$/.exec(t); if (m){ const a = Math.min(+m[1], +m[2]), b = Math.max(+m[1], +m[2]); return a===b ? a : `${a}-${b}`; } return +t > 0 ? +t : 0; };
+// → [pierwszy, ostatni] wiersz (0-based) albo null
+const lnRange = (v, n) => { v = lnNorm(v); if (!v || !n) return null; if (v==='all') return [0, n-1];
+  if (typeof v==='number') return v<=n ? [v-1, v-1] : null; const [a, b] = v.split('-').map(Number); return a<=n ? [a-1, Math.min(b, n)-1] : null; };
 function parseRoads(s){
   const out = [];
   let row = 0;
   for (const t0 of String(s||'').replace(/[\/|]/g, ' / ').split(/[\s,;+]+/).filter(Boolean)){
     if (t0==='/'){ row++; continue; } // „5 E261 / 8 E67” – numery w dwóch rzędach przy jednym kierunku
-    let m; const at = /^(.*)@(\d+)$/.exec(t0), t = at ? at[1] : t0, line = at ? +at[2] : 0, n0 = out.length;
+    let m; const at = /^(.*)@(\d+(?:-\d+)?|all|wsz)$/i.exec(t0), t = at ? at[1] : t0, line = at ? lnNorm(at[2]) : 0, n0 = out.length;
     if ((m=/^A(\d+)P$/i.exec(t))) out.push({kind:'E15cP', num:m[1]});
     else if ((m=/^A(\d+)$/i.exec(t))) out.push({kind:'E15c', num:m[1]});
+    else if ((m=/^A(\d+)-$/i.exec(t))) out.push({kind:'E15cN', num:m[1]}); // „A4-” – bez piktogramu
     else if ((m=/^S(\d+)$/i.exec(t))) out.push({kind:'E15d', num:m[1]});
+    else if ((m=/^S(\d+)-$/i.exec(t))) out.push({kind:'E15dN', num:m[1]});
     else if ((m=/^E(\d+)$/i.exec(t))) out.push({kind:'E16', num:m[1]});
     else if (/^\d{1,2}$/.test(t)) out.push({kind:'E15a', num:t});
     else if (/^\d{3,4}$/.test(t)) out.push({kind:'E15b', num:t});
@@ -1259,7 +1281,7 @@ function exRoads(ex){
   const out = []; let r0 = 0;
   for (const r of ex.rl){ const n = String(r.num||'').trim(); if (!n) continue;
     if (/^[\/|]$/.test(n)){ r0++; continue; } // starszy zapis „… / …”
-    const line = +r.line || 0, row = r.row!=null && r.row!=='' ? +r.row : null;
+    const line = lnNorm(r.line), row = r.row!=null && r.row!=='' ? +r.row : null;
     if (!r.kind || r.kind==='auto'){ const q0 = parseRoads(n); out.push(...q0.map(q=>({...q, line: line || q.line || 0, row: row ?? r0 + q.row}))); if (row==null) r0 += q0.length ? q0[q0.length-1].row : 0; }
     else out.push({kind:r.kind, num:n.replace(/^[ASE]\s*/i,''), line, row: row ?? r0}); }
   return out;
@@ -1300,7 +1322,7 @@ function parseNameLine(s){
 // kolor pola kierunku: kierunek do autostrady – niebieskie; na tablicy autostradowej kierunek na drogę zwykłą – zielone
 function fieldColor(ex, motorway){
   const r = exRoads(ex);
-  if (r.some(q=>q.kind==='E15c' || q.kind==='E15cP') || (motorway && r.some(q=>q.kind==='E15d'))) return COL.blue;
+  if (r.some(q=>q.kind==='E15c' || q.kind==='E15cP' || q.kind==='E15cN') || (motorway && r.some(q=>q.kind==='E15d' || q.kind==='E15dN'))) return COL.blue;
   return motorway ? COL.green : null;
 }
 // zestawy kierunku jeden pod drugim; wspólne kolumny numerów i nazw; położenie strzałki / ramienia:
@@ -1361,10 +1383,11 @@ function wizGroup(ex, d, field, opt={}){
   const align = opt.shTop ? 'top' : (ex.numAlign || opt.defAlign || 'mid');
   const groups = new Map(), RR = exRoads(ex), nRows = Math.max(0, ...RR.map(r=>+r.row||0)) + 1;
   for (const r of RR){
-    let ks = [(r.line>0 && r.line<=rowsN.length) ? r.line-1 : (align==='top' && rowsN.length ? 0 : 'mid')];
-    if (ks[0]==='mid' || (nRows>1 && !(r.line>0))) ks = ['mid#' + (+r.row||0)]; // kilka rzędów numerów – wyśrodkowane razem w pionie
-    if (!(r.line>0) && align==='above' && rowsN.length) ks = ['above']; // numery w rzędzie nad nazwami
-    if (!(r.line>0) && align==='each' && rowsN.length){ ks = rowsN.map((q,i)=>q.text ? i : -1).filter(i=>i>=0); if (!ks.length) ks = ['mid']; }
+    const lr = lnRange(r.line, rowsN.length), hasL = !!lr;
+    let ks = [lr ? (lr[0]===lr[1] ? lr[0] : `rg#${lr[0]}-${lr[1]}`) : (align==='top' && rowsN.length ? 0 : 'mid')]; // rg# – wyśrodkowany względem wybranych wierszy
+    if (ks[0]==='mid' || (nRows>1 && !hasL)) ks = ['mid#' + (+r.row||0)]; // kilka rzędów numerów – wyśrodkowane razem w pionie
+    if (!hasL && align==='above' && rowsN.length) ks = ['above']; // numery w rzędzie nad nazwami
+    if (!hasL && align==='each' && rowsN.length){ ks = rowsN.map((q,i)=>q.text ? i : -1).filter(i=>i>=0); if (!ks.length) ks = ['mid']; }
     for (const k of ks){ if (!groups.has(k)) groups.set(k, []); groups.get(k).push(mk('shield',{kind:r.kind, num:r.num, refD:d, mini:true, x:0, y:0})); }
   }
   // numery przy sąsiednich wierszach: odstęp między nimi ≥ 2 gr numeru – w razie potrzeby wiersze się rozsuwają
@@ -1454,7 +1477,8 @@ function wizGroup(ex, d, field, opt={}){
   const rowCy = k => { const mc = midY ?? rowsT/2; let y = mc - rowsT/2; for (const k2 of rowKeys){ if (k2===k) return y + rowH(k2)/2; y += rowH(k2) + rowGap; } return mc; };
   for (const [k,arr] of groups){
     const hmax = Math.max(...arr.map(sh=>shieldLayout(sh).h));
-    const cy = String(k).startsWith('mid#') ? (rowKeys.length===1 ? (midY ?? hmax/2) : rowCy(k)) : capC(k);
+    const cy = String(k).startsWith('mid#') ? (rowKeys.length===1 ? (midY ?? hmax/2) : rowCy(k))
+             : String(k).startsWith('rg#') ? (()=>{ const [a, b] = k.slice(3).split('-').map(Number); return (ys[a] + ys[b] + d)/2; })() : capC(k);
     const ea = arr.filter(isE), na = arr.filter(sh=>!isE(sh));
     const place = (list, right)=>{ let x = right - gw(list); for (const sh of list){ const L = shieldLayout(sh); sh.x = x; sh.y = cy - L.h/2; x += L.w + sgap; els.unshift(sh); } };
     // wyrównanie numerów w swojej kolumnie (cały znak): do prawej (przy nazwach), wyśrodkowane albo do lewej
@@ -1537,13 +1561,15 @@ function genE1(W){
   }
   X.forEach((ex,i)=>R.push(mk('route',{x:0, y:0, w:curve[i] ? wc : isMain(i)?a:a1, pts:[[0,0],[0,-1]], tip:true, tip0:false, round:0, color:fg})));
   const bottom = () => JY(nJ-1) + Lapp;
-  const update = ()=>X.forEach((ex,i)=>{
+  const update = ()=>{ // najpierw wydłużenie linii głównej pod łukami zjazdu (linia główna liczona jest przed łukami – inaczej łuk wystawał spod niej)
+    X.forEach((ex,i)=>{ if (!curve[i]) return; const t = Rc*Math.tan(Math.abs(+ex.dir)*Math.PI/360), y0 = JY(jn[i]);
+      if (y0 + t + wc > bottom()) Lapp = Math.ceil(y0 + t + wc - JY(nJ-1)); });
+    X.forEach((ex,i)=>{
     const th = +ex.dir, u = U(th), r = R[i], y0 = JY(jn[i]), s = Math.sign(th);
     if (ring){ const r0 = Rr - rw/2; r.pts = [[u[0]*r0, u[1]*r0], [u[0]*(Rr+L[i]), u[1]*(Rr+L[i])]]; }
     else if (i===mi){ const e = [u[0]*L[i], u[1]*L[i]]; r.pts = th===0 ? [[0,bottom()], e] : [[0,bottom()],[0,0], e]; r.round = th===0 ? 0 : Math.round(1.5*a); }
     else if (curve[i]){ // łuk zjazdu wyrasta z linii głównej: odcinek pionowy schowany w linii (krawędź zewnętrzna = krawędź linii), łuk Rc styczny, koniec w kierunku ramienia
       const xo = s*(a/2 - wc/2), phi = Math.abs(th)*Math.PI/180, t = Rc*Math.tan(phi/2);
-      if (y0 + t + wc > bottom()) Lapp = Math.ceil(y0 + t + wc - JY(nJ-1)); // łuk mieści się w całości nad dolną krawędzią
       if (SN[i]){ // znak na łuku: pierwszy punkt drogi, w którym znak jest ≥ 2 gr od krawędzi linii głównej; za znakiem ≥ 2 gr do grotu
         const q = SN[i], need = a/2 + 2*gr + q.w/2, Te = [xo + u[0]*t, y0 + u[1]*t]; let c = null, rem = 0;
         for (let k2=0; k2<=48 && !c; k2++){ const ps = phi*k2/48, P = [xo + s*Rc*(1-Math.cos(ps)), y0 + t - Rc*Math.sin(ps)];
@@ -1552,7 +1578,7 @@ function genE1(W){
         ext[i] = Math.max(ext[i], Math.ceil(q.w/2 + 2*gr - rem));
         q.cx = c[0]; q.cy = c[1]; }
       const Le = t + ext[i];
-      r.pts = [[xo, Math.min(bottom(), y0 + t + wc)], [xo, y0], [xo + u[0]*Le, y0 + u[1]*Le]]; r.round = Rc;
+      r.pts = [[xo, y0 + t], [xo, y0], [xo + u[0]*Le, y0 + u[1]*Le]]; r.round = Rc; // łuk zaczyna się w punkcie styczności z linią główną (bez odcinka w dół)
     }
     else r.pts = [[0,y0], [u[0]*L[i], y0 + u[1]*L[i]]];
     const e = r.pts[r.pts.length-1], T = [e[0]+u[0]*r.w*0.866, e[1]+u[1]*r.w*0.866];
@@ -1585,7 +1611,7 @@ function genE1(W){
           const [fx, fy] = Math.hypot(fxA*ox, fyA*oy) >= Math.hypot(fxB*ox, fyB*oy) ? [fxA, fyA] : [fxB, fyB];
           x += fx*ox; y += fy*oy; } } }
     B[i] = [x, y]; moveGroup(Gi, x + O[i][0], y + O[i][1]);
-  });
+  }); };
   // rozsuwanie: kolizja z zestawem innego skrzyżowania → rozsuń skrzyżowania; z zestawem ramienia z pierwszeństwem → wydłuż to ramię;
   // w pozostałych przypadkach wydłuż własne ramię (podporządkowane ramiona i łuki zjazdu nie rosną bez potrzeby)
   const order = [mi, ...X.map((_,i)=>i).filter(i=>i!==mi).sort((p1,p2)=>jn[p1]-jn[p2])];
@@ -1653,7 +1679,7 @@ function genE1(W){
   }
   els.push(...R); G.forEach(Gi=>Gi && els.push(...Gi.els));
   els.push(...xsignEls(SN));
-  if (String(W.km||'').trim()) els.push(mk('panel',{dock:'br', text:W.km.trim(), d:g.d4, bg:p.bg, fr:p.fr, color:fg, padH:4, padV:2}));
+  if (String(W.km||'').trim()) els.push(mk('panel',{dock:'br', text:W.km.trim(), d:g.d4, td:kmTd(g.d4), glue:true, bg:p.bg, fr:p.fr, color:fg, padH:6, padV:2}));
   S.els.push(...els);
 }
 // elementy znaków na ramionach (środek cx, cy) i tabliczek 35 pod znakiem (rys. 9.6.9)
@@ -1744,7 +1770,7 @@ function genE1a(W){
   S.els.push(...xsignEls(SN));
   if (G0) S.els.push(...G0.els);
   for (const q of EX) if (q.G) S.els.push(...q.G.els);
-  if (km) S.els.push(mk('panel',{dock:'br', text:km, d:dk, bg:p.bg, fr:p.fr, color:fg, padH:4, padV:2}));
+  if (km) S.els.push(mk('panel',{dock:'br', text:km, d:dk, td:kmTd(dk), glue:true, bg:p.bg, fr:p.fr, color:fg, padH:6, padV:2}));
 }
 
 /* ---------- E-2a / E-2c / E-2e: wiersze kierunków ze strzałkami ---------- */
@@ -3119,8 +3145,9 @@ function renderWiz(){
         h += `<div class="set"><div class="hd"><span>Zestaw ${si+1}</span>`
           + (SS.length>1 ? `<button data-wact="sup:${id}" title="W górę" ${si===0?'disabled':''}>↑</button><button data-wact="sdn:${id}" title="W dół" ${si===SS.length-1?'disabled':''}>↓</button><button data-wact="sdel:${id}" title="Usuń zestaw">✕</button>` : '') + `</div>`;
         const lineOpts = [['0','przy: wg położenia numerów'], ...nl.map((t,k)=>[k+1, `przy: ${k+1}. ${t}`])];
+        if (nl.length>1){ lineOpts.push(['all', 'środek: wszystkie nazwy']); for (let a=1; a<=nl.length; a++) for (let b=a+1; b<=nl.length; b++) if (a>1 || b<nl.length) lineOpts.push([`${a}-${b}`, `środek: nazwy ${a}.–${b}.`]); }
         h += wRow('Numery dróg', `<div class="lst">${q.rl.map((r,j)=>`<div class="it"><select data-sr="${id}:${j}:kind">${wOpt(KOPTS, r.kind||'auto')}</select><input data-sr="${id}:${j}:num" value="${esc(r.num)}" placeholder="nr" style="width:58px"><button data-wact="rdel:${id}:${j}" title="Usuń numer">✕</button></div>`
-          + (q.rl.length>1 ? `<div class="it"><select data-sr="${id}:${j}:row" title="rząd numerów – kilka rzędów jeden pod drugim, razem wyśrodkowane przy nazwach">${wOpt([['0','rząd 1'],['1','rząd 2'],['2','rząd 3']], r.row ?? 0)}</select>${nl.length>1 ? `<select data-sr="${id}:${j}:line">${wOpt(lineOpts, r.line||0)}</select>` : ''}</div>` : '')).join('')}<button data-wact="radd:${id}">+ numer</button></div>`);
+          + (q.rl.length>1 || nl.length>1 ? `<div class="it">${q.rl.length>1 ? `<select data-sr="${id}:${j}:row" title="rząd numerów – kilka rzędów jeden pod drugim, razem wyśrodkowane przy nazwach">${wOpt([['0','rząd 1'],['1','rząd 2'],['2','rząd 3']], r.row ?? 0)}</select>` : ''}${nl.length>1 ? `<select data-sr="${id}:${j}:line" title="przy której nazwie stoi numer albo względem których nazw jest wyśrodkowany">${wOpt(lineOpts, r.line||0)}</select>` : ''}</div>` : '')).join('')}<button data-wact="radd:${id}">+ numer</button></div>`);
         if (q.rl.length) h += wRow('Położenie nr', `<select data-s="${id}:numAlign">${wOpt([['','domyślnie ('+(f==='EA'?'przy pierwszej':'na środku')+')'],['mid','na środku nazw'],['top','przy pierwszej nazwie'],['each','przy każdej nazwie'],['above','nad nazwą (kierunkiem)']], q.numAlign||'')}</select>`);
         if ((f==='E1' || f==='E2') && nl.length>1) h += wRow(f==='E1' ? 'Położenie ramienia' : 'Położenie strzałki', `<select data-s="${id}:arrowLine">${wOpt([['','wg położenia numerów'],['mid','na środku nazw'], ...nl.map((t,k)=>['l:'+k, `przy: ${k+1}. ${t}`])], q.arrowLine||'')}</select>`);
         h += wRow('Miejscowości', `<textarea data-s="${id}:names" rows="2" placeholder="${W.type==='E3' ? 'jedna nazwa w wierszu; z odległością: Wolin;32' : 'jedna nazwa w wierszu'}">${esc(q.names)}</textarea>`);
@@ -3172,7 +3199,7 @@ function wizInput(t, commit){
   } else if (t.dataset.s || t.dataset.sr || t.dataset.sl){
     const ds = t.dataset.s || t.dataset.sr || t.dataset.sl, pa = ds.split(':'), q = W.exits[+pa[0]]?.sets?.[+pa[1]]; if (!q) return;
     if (t.dataset.s){ q[pa[2]] = v; if (commit && pa[2]==='names') renderWiz(); }
-    else { const o = (t.dataset.sr ? q.rl : q.local)[+pa[2]]; if (!o) return; o[pa[3]] = pa[3]==='line' ? +v : v; }
+    else { const o = (t.dataset.sr ? q.rl : q.local)[+pa[2]]; if (!o) return; o[pa[3]] = pa[3]==='line' ? lnNorm(v) : v; }
   } else if (t.dataset.fa){
     const [i,k] = t.dataset.fa.split(':'), A = (W.farms||[])[+i]; if (!A) return;
     A[k] = (k==='dir' || k==='jn') ? Number(v) : v; if (k==='sign') A.txt = undefined;
