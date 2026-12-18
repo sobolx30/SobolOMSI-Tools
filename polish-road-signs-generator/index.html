@@ -154,10 +154,11 @@ main{position:relative;overflow:hidden;background:#3a3f44 repeating-conic-gradie
   <div class="row"><label>Skala</label><select id="eMode"><option value="ppm">stała px/mm</option><option value="width">szerokość w px</option></select></div>
   <div class="row" id="rowPpm"><label>px / mm</label><input type="number" id="ePpm" value="0.4" step="0.05" min="0.01"></div>
   <div class="row" id="rowWpx"><label>Szerokość [px]</label><input type="number" id="eWpx" value="1024" step="1"></div>
+  <div class="row"><label>Grubość [mm]</label><input type="number" id="eThick" value="20" step="1" min="0.1"></div>
   <div class="row"><label>Potęga 2</label><select id="ePot"><option value="none">nie</option><option value="pad">dopełnij (przezrocz.)</option><option value="stretch">rozciągnij</option></select></div>
   <div class="row"><label>Nazwa pliku</label><input id="eName" placeholder="auto"></div>
   <div class="kv" id="eInfo"></div>
-  <div class="btns" style="margin-top:8px"><button class="pri" id="bExport">⬇ Eksportuj PNG</button></div>
+  <div class="btns" style="margin-top:8px"><button class="pri" id="bExport">⬇ Eksportuj PNG</button><button class="pri" id="bExportOmsi">⬇ Eksportuj OMSI (.zip)</button></div>
   <div class="note">„Stała px/mm” – ta sama skala dla wszystkich tekstur, więc obwódka i ramka mają zawsze identyczną grubość w px.</div>
 
   <h2>Wymiary wg pisma</h2>
@@ -3743,6 +3744,389 @@ window.addEventListener('resize', resize);
   syncWiz(); syncPlateUI(); buildProps();
   const r = cv.getBoundingClientRect(); cv.width = r.width*devicePixelRatio; cv.height = r.height*devicePixelRatio;
   refresh(); fitView();
+})();
+</script>
+
+<script>
+'use strict';
+/* =====================================================================
+   EKSPORT OMSI (.sco + model/.x + texture/.png + zip)
+   ===================================================================== */
+(()=>{
+  const bOmsi = $('bExportOmsi');
+  if (!bOmsi) return;
+
+  const TABLICA_TYL_B64 = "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";
+
+  function b64ToU8(b64){
+    const bin = atob(b64), u8 = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
+    return u8;
+  }
+
+  const CRC32_TAB = (()=>{
+    const t = new Uint32Array(256);
+    for (let i=0;i<256;i++){
+      let c = i;
+      for (let k=0;k<8;k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(u8){
+    let c = 0xFFFFFFFF;
+    for (let i=0;i<u8.length;i++) c = CRC32_TAB[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function createZipBlob(entries){
+    const te = new TextEncoder();
+    const now = new Date();
+    const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
+    const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+
+    const localParts = [], centralParts = [];
+    let offset = 0;
+
+    for (const ent of entries){
+      const nameBytes = te.encode(ent.name);
+      const data = ent.data instanceof Uint8Array ? ent.data : te.encode(ent.data);
+      const crc = crc32(data);
+
+      const lh = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034B50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint16(10, dosTime, true);
+      lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+      localParts.push(lh, data);
+
+      const ch = new Uint8Array(46 + nameBytes.length);
+      const cv2 = new DataView(ch.buffer);
+      cv2.setUint32(0, 0x02014B50, true);
+      cv2.setUint16(4, 20, true);
+      cv2.setUint16(6, 20, true);
+      cv2.setUint16(8, 0x0800, true);
+      cv2.setUint16(10, 0, true);
+      cv2.setUint16(12, dosTime, true);
+      cv2.setUint16(14, dosDate, true);
+      cv2.setUint32(16, crc, true);
+      cv2.setUint32(20, data.length, true);
+      cv2.setUint32(24, data.length, true);
+      cv2.setUint16(28, nameBytes.length, true);
+      cv2.setUint16(30, 0, true);
+      cv2.setUint16(32, 0, true);
+      cv2.setUint16(34, 0, true);
+      cv2.setUint16(36, 0, true);
+      cv2.setUint32(38, 0, true);
+      cv2.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+      centralParts.push(ch);
+
+      offset += lh.length + data.length;
+    }
+
+    let centralSize = 0;
+    for (const ch of centralParts) centralSize += ch.length;
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054B50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    return new Blob([...localParts, ...centralParts, eocd], {type:'application/zip'});
+  }
+
+  function buildPlateContourMm(PR){
+    if (P().shape === 'none'){
+      return [[PR.x, PR.y], [PR.x+PR.w, PR.y], [PR.x+PR.w, PR.y+PR.h], [PR.x, PR.y+PR.h]];
+    }
+    const {pts, rad} = platePoly(PR);
+    const n = pts.length;
+    const R = i => Array.isArray(rad) ? rad[i] : rad;
+    const out = [];
+    const arcSegs = 8;
+
+    for (let i=0; i<n; i++){
+      const p = pts[i], q = pts[(i+1)%n], o = pts[(i-1+n)%n];
+      const v1 = V.sub(o, p), v2 = V.sub(q, p);
+      const len1 = V.len(v1), len2 = V.len(v2);
+      const lim = Math.min(len1, len2) / 2;
+      const r = Math.max(0, Math.min(R(i), lim));
+      if (r <= 0.05 || len1 < 1e-4 || len2 < 1e-4){ out.push([p[0], p[1]]); continue; }
+
+      const u1 = V.mul(v1, 1/len1), u2 = V.mul(v2, 1/len2);
+      const dot = Math.max(-1, Math.min(1, u1[0]*u2[0] + u1[1]*u2[1]));
+      const half = Math.acos(dot) / 2;
+      const sinH = Math.sin(half), tanH = Math.tan(half);
+      if (sinH < 1e-4 || tanH < 1e-4){ out.push([p[0], p[1]]); continue; }
+
+      const dist = Math.min(r / tanH, lim);
+      const rEff = dist * tanH;
+      const t1 = V.add(p, V.mul(u1, dist));
+      const bis = V.add(u1, u2);
+      const bisLen = V.len(bis);
+      if (bisLen < 1e-6){ out.push([p[0], p[1]]); continue; }
+      const c = V.add(p, V.mul(bis, (rEff / sinH) / bisLen));
+      const t2 = V.add(p, V.mul(u2, dist));
+
+      const a0 = Math.atan2(t1[1] - c[1], t1[0] - c[0]);
+      const a1 = Math.atan2(t2[1] - c[1], t2[0] - c[0]);
+      let da = a1 - a0;
+      while (da > Math.PI) da -= 2*Math.PI;
+      while (da < -Math.PI) da += 2*Math.PI;
+
+      for (let k=0; k<=arcSegs; k++){
+        const ang = a0 + da * (k / arcSegs);
+        out.push([c[0] + Math.cos(ang)*rEff, c[1] + Math.sin(ang)*rEff]);
+      }
+    }
+
+    const dedup = [];
+    for (const pt of out){
+      if (!dedup.length || Math.hypot(pt[0]-dedup[dedup.length-1][0], pt[1]-dedup[dedup.length-1][1]) > 0.05){
+        dedup.push(pt);
+      }
+    }
+    if (dedup.length > 2 && Math.hypot(dedup[0][0]-dedup[dedup.length-1][0], dedup[0][1]-dedup[dedup.length-1][1]) <= 0.05){
+      dedup.pop();
+    }
+    return dedup;
+  }
+
+  function triangulatePolygon2D(poly){
+    const n = poly.length;
+    if (n < 3) return [];
+    let area = 0;
+    for (let i=0; i<n; i++){
+      const a = poly[i], b = poly[(i+1)%n];
+      area += a[0]*b[1] - b[0]*a[1];
+    }
+    const idx = [];
+    for (let i=0; i<n; i++) idx.push(area >= 0 ? i : (n - 1 - i));
+
+    const cross2 = (a, b, c) => (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0]);
+    const ptInTri = (p, a, b, c) => {
+      const c1 = cross2(a, b, p), c2 = cross2(b, c, p), c3 = cross2(c, a, p);
+      return c1 >= -1e-6 && c2 >= -1e-6 && c3 >= -1e-6;
+    };
+
+    const tris = [];
+    let guard = 0;
+    while (idx.length > 3 && guard++ < n * n){
+      let clipped = false;
+      for (let i=0; i<idx.length; i++){
+        const i0 = idx[(i - 1 + idx.length) % idx.length];
+        const i1 = idx[i];
+        const i2 = idx[(i + 1) % idx.length];
+        const a = poly[i0], b = poly[i1], c = poly[i2];
+        if (cross2(a, b, c) <= 1e-6) continue;
+
+        let contains = false;
+        for (let j=0; j<idx.length; j++){
+          const ij = idx[j];
+          if (ij === i0 || ij === i1 || ij === i2) continue;
+          if (ptInTri(poly[ij], a, b, c)){ contains = true; break; }
+        }
+        if (!contains){
+          tris.push([i0, i1, i2]);
+          idx.splice(i, 1);
+          clipped = true;
+          break;
+        }
+      }
+      if (!clipped) break;
+    }
+    if (idx.length === 3) tris.push([idx[0], idx[1], idx[2]]);
+    return tris;
+  }
+
+  function buildSignXFile(baseName, E){
+    const PR = E.PR;
+    const contour = buildPlateContourMm(PR);
+    const tris2d = triangulatePolygon2D(contour);
+    const n = contour.length;
+
+    const cx = PR.x + PR.w / 2, cy = PR.y + PR.h / 2;
+    const s = 0.001; // mm -> m
+    const thickMm = +($('eThick')?.value);
+    const halfT = ((thickMm > 0 ? thickMm : 20) * s) * 0.5;
+    const sx = E.pm==='stretch' ? E.W/PR.w : E.ppm;
+    const sy = E.pm==='stretch' ? E.H/PR.h : E.ppm;
+
+    const verts = [], normals = [], uvs = [], faces = [], faceMats = [];
+
+    const orientTri = (i0, i1, i2, targetN) => {
+      const a = verts[i0], b = verts[i1], c = verts[i2];
+      const ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2];
+      const vx = c[0]-a[0], vy = c[1]-a[1], vz = c[2]-a[2];
+      const nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+      const dot = nx*targetN[0] + ny*targetN[1] + nz*targetN[2];
+      return dot >= 0 ? [i0, i1, i2] : [i0, i2, i1];
+    };
+
+    // Przód (materiał 0: tekstura znaku, stoi pionowo w płaszczyźnie XY, przód skierowany w -Z)
+    const frontStart = verts.length;
+    for (let i=0; i<n; i++){
+      const pt = contour[i];
+      verts.push([(pt[0]-cx)*s, -(pt[1]-cy)*s, -halfT]);
+      normals.push([0, 0, -1]);
+      uvs.push([((pt[0]-PR.x)*sx)/E.W, ((pt[1]-PR.y)*sy)/E.H]);
+    }
+    for (const t of tris2d){
+      faces.push(orientTri(frontStart+t[0], frontStart+t[1], frontStart+t[2], [0, 0, -1]));
+      faceMats.push(0);
+    }
+
+    // Tył (materiał 1: tablica_tyl.png, skierowany w +Z)
+    const backStart = verts.length;
+    for (let i=0; i<n; i++){
+      const pt = contour[i];
+      verts.push([(pt[0]-cx)*s, -(pt[1]-cy)*s, halfT]);
+      normals.push([0, 0, 1]);
+      uvs.push([(pt[0]-PR.x)/PR.w, (pt[1]-PR.y)/PR.h]);
+    }
+    for (const t of tris2d){
+      faces.push(orientTri(backStart+t[0], backStart+t[1], backStart+t[2], [0, 0, 1]));
+      faceMats.push(1);
+    }
+
+    // Boki (materiał 1: tablica_tyl.png)
+    let polyArea = 0;
+    for (let i=0; i<n; i++){
+      const a = contour[i], b = contour[(i+1)%n];
+      polyArea += a[0]*b[1] - b[0]*a[1];
+    }
+    const areaSign = polyArea >= 0 ? 1 : -1;
+
+    for (let i=0; i<n; i++){
+      const a = contour[i], b = contour[(i+1)%n];
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const edgeLen = Math.hypot(dx, dy);
+      if (edgeLen < 1e-4) continue;
+      const out2x = areaSign * (dy / edgeLen);
+      const out2y = areaSign * (-dx / edgeLen);
+      const sideN = [out2x, -out2y, 0];
+
+      const base = verts.length;
+      verts.push([(a[0]-cx)*s, -(a[1]-cy)*s, -halfT]);
+      verts.push([(b[0]-cx)*s, -(b[1]-cy)*s, -halfT]);
+      verts.push([(b[0]-cx)*s, -(b[1]-cy)*s,  halfT]);
+      verts.push([(a[0]-cx)*s, -(a[1]-cy)*s,  halfT]);
+      for (let k=0; k<4; k++) normals.push(sideN);
+      uvs.push([0, 0], [1, 0], [1, 1], [0, 1]);
+
+      faces.push(orientTri(base, base+1, base+2, sideN));
+      faceMats.push(1);
+      faces.push(orientTri(base, base+2, base+3, sideN));
+      faceMats.push(1);
+    }
+
+    const fmt = v => v.toFixed(6);
+    const lines = [
+      'xof 0303txt 0032',
+      'Material FrontMaterial {',
+      ' 1.0; 1.0; 1.0; 1.0;;',
+      ' 0.0;',
+      ' 0.0; 0.0; 0.0;;',
+      ' 0.0; 0.0; 0.0;;',
+      ` TextureFilename { "${baseName}.png"; }`,
+      '}',
+      'Material BackMaterial {',
+      ' 1.0; 1.0; 1.0; 1.0;;',
+      ' 0.0;',
+      ' 0.0; 0.0; 0.0;;',
+      ' 0.0; 0.0; 0.0;;',
+      ' TextureFilename { "tablica_tyl.png"; }',
+      '}',
+      `Mesh ${baseName.replace(/[^\w]/g, '_')} {`,
+      ` ${verts.length};`
+    ];
+    for (let i=0; i<verts.length; i++){
+      const v = verts[i], end = (i === verts.length - 1) ? ';;' : ';,';
+      lines.push(` ${fmt(v[0])};${fmt(v[1])};${fmt(v[2])}${end}`);
+    }
+    lines.push(` ${faces.length};`);
+    for (let i=0; i<faces.length; i++){
+      const fc = faces[i], end = (i === faces.length - 1) ? ';;' : ';,';
+      lines.push(` 3;${fc[0]},${fc[1]},${fc[2]}${end}`);
+    }
+    lines.push(' MeshMaterialList {', ' 2;', ` ${faces.length};`);
+    for (let i=0; i<faceMats.length; i++){
+      lines.push(` ${faceMats[i]}${i === faceMats.length - 1 ? ';;' : ','}`);
+    }
+    lines.push(' { FrontMaterial }', ' { BackMaterial }', ' }');
+
+    lines.push(' MeshNormals {', ` ${normals.length};`);
+    for (let i=0; i<normals.length; i++){
+      const nm = normals[i], end = (i === normals.length - 1) ? ';;' : ';,';
+      lines.push(` ${fmt(nm[0])};${fmt(nm[1])};${fmt(nm[2])}${end}`);
+    }
+    lines.push(` ${faces.length};`);
+    for (let i=0; i<faces.length; i++){
+      const fc = faces[i], end = (i === faces.length - 1) ? ';;' : ';,';
+      lines.push(` 3;${fc[0]},${fc[1]},${fc[2]}${end}`);
+    }
+    lines.push(' }');
+
+    lines.push(' MeshTextureCoords {', ` ${uvs.length};`);
+    for (let i=0; i<uvs.length; i++){
+      const uv = uvs[i], end = (i === uvs.length - 1) ? ';;' : ';,';
+      lines.push(` ${fmt(uv[0])};${fmt(uv[1])}${end}`);
+    }
+    lines.push(' }', '}');
+
+    return lines.join('\r\n') + '\r\n';
+  }
+
+  function buildSignScoFile(baseName){
+    return [
+      '[groups]',
+      '1',
+      'PolRoad',
+      '',
+      '[friendlyname]',
+      baseName,
+      '',
+      '[fixed]',
+      '',
+      '[mesh]',
+      `${baseName}.x`,
+      ''
+    ].join('\r\n');
+  }
+
+  bOmsi.onclick = async ()=>{
+    const base = fileBase();
+    const E = exportDims();
+    const pngCanvas = renderExport();
+    const pngBlob = await new Promise(res => pngCanvas.toBlob(res, 'image/png'));
+    const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+    const backBytes = b64ToU8(TABLICA_TYL_B64);
+    const xText = buildSignXFile(base, E);
+    const scoText = buildSignScoFile(base);
+
+    const zipBlob = createZipBlob([
+      {name: `${base}.sco`, data: scoText},
+      {name: `model/${base}.x`, data: xText},
+      {name: `texture/${base}.png`, data: pngBytes},
+      {name: 'texture/tablica_tyl.png', data: backBytes}
+    ]);
+    dl(zipBlob, base + '.zip');
+  };
 })();
 </script>
 </body>
