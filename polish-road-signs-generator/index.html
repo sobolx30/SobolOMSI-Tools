@@ -3960,7 +3960,7 @@ window.addEventListener('resize', resize);
     const tris2d = triangulatePolygon2D(contour);
     const n = contour.length;
 
-    const cx = PR.x + PR.w / 2, cy = PR.y + PR.h / 2;
+    const cx = PR.x + PR.w / 2, cy = PR.y + PR.h;
     const s = 0.001; // mm -> m
     const thickMm = +($('eThick')?.value);
     const halfT = ((thickMm > 0 ? thickMm : 20) * s) * 0.5;
