@@ -2221,16 +2221,20 @@ function genE20(W){
   Object.assign(p, {shape:'rect', c:0, e, auto:false});
   const t1 = wLines(W.text).join('\n') || (v==='exit' ? 'Wyjazd  17' : 'Węzeł'), t2 = String(W.text2||'').trim() || '3000 m';
   const tb1 = textBlock(t1, d, p.prism, 10), b2 = textBlock(t2, d2, p.prism, 10).w, num = String(W.num ?? '').trim();
-  if (v==='exp'){ // proporcje ze zdjęć tablic (wyrażone w d): lewe pole 4,8 d, symbol szer. 3 d, owal wys. 1,6 d, cyfry d
-    const gapND = 4*gr, cH = tb1.h + gapND + d2, sx = 3*d, sy = sx*820/922.5, ho = 1.6*d, mt = 0.9*d;
-    const H = Math.ceil(Math.max(2*e + mt + sy + d + ho + mt, 2*e + cH + 2*1.5*d)/10)*10;
-    let Lp = 4.8*d; const tw = num ? textBlock(num, d, p.prism, 10).w : 0, wo = Math.max(1.56*ho, tw + 0.8*ho);
-    if (num) Lp = Math.max(Lp, wo + 1.2*d);
-    const xr = e + Lp + e, sTop = e + mt + (num ? 0 : (H - 2*e - 2*mt - sy)/2);
+  if (v==='exp'){ // oznakowanie eksperymentalne (zdjęcia tablic, poza rozporządzeniem)
+    // wysokość wynika z prawego pola (nazwa + odległość, margines 0,6 d nad i pod – założenie); lewe pole (symbol nad owalem) skaluje się do tej wysokości,
+    // najwyżej do 1 (symbol szer. 3 d, owal 1,6 d, cyfry d), najmniej 0,65 – wtedy tablica rośnie
+    const gapND = 4*gr, cH = tb1.h + gapND + d2, mv = 0.6*d, mt = 0.4*d, gS = 0.5*d, Hr = 2*e + cH + 2*mv;
+    const grp = (3*d*820/922.5) + (num ? gS + 1.6*d : 0);
+    const sc = Math.min(1, Math.max(0.65, (Hr - 2*e - 2*mt)/grp)), H = Math.ceil(Math.max(Hr, 2*e + 2*mt + sc*grp)/10)*10;
+    const sx = 3*d*sc, sy = sx*820/922.5, ho = 1.6*d*sc, dn = Math.round(d*sc);
+    const tw = num ? textBlock(num, dn, p.prism, 10).w : 0, wo = Math.max(1.56*ho, tw + 0.8*ho);
+    const Lp = Math.max(sx, num ? wo : 0) + 2*0.6*d;
+    const xr = e + Lp + e, gH = sy + (num ? gS*sc + ho : 0), sTop = (H - gH)/2;
     S.els.push(mk('lsym',{kind:'e20sym', x:e + (Lp - sx)/2, y:sTop, w:sx, h:sy, color:fg, fixed:true}));
-    if (num){ const oy = H - e - mt - ho, ox = e + (Lp - wo)/2;
+    if (num){ const oy = sTop + sy + gS*sc, ox = e + (Lp - wo)/2;
       S.els.push(mk('panel',{dock:'none', autoSize:false, text:'', bg:p.bg, fr:fg, fw:Math.max(6, Math.round(ho/16)), rad:ho/2, x:ox, y:oy, w:wo, h:ho}));
-      S.els.push(mk('text',{text:num, d, x:ox + (wo - tw)/2, y:oy + (ho - d)/2, color:fg, tight:true, under:true, fixed:true})); }
+      S.els.push(mk('text',{text:num, d:dn, x:ox + (wo - tw)/2, y:oy + (ho - dn)/2, color:fg, tight:true, under:true, fixed:true})); }
     const Lw = Math.ceil((xr + Math.max(tb1.w, b2) + 2*d + e)/10)*10, cx = xr + (Lw - e - xr)/2, y0 = (H - cH)/2;
     S.els.push(mk('lsym',{kind:'band', vert:true, x:e + Lp, y:e, w:e, h:H - 2*e, rf:Math.max(0, p.r - e), color:p.fr}));
     S.els.push(mk('text',{text:t1, d, x:cx - tb1.w/2, y:y0, color:fg, tight:true, align:'center'}));
